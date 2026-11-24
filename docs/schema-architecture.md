@@ -52,8 +52,10 @@ from its own validation; `validateDataset` checks it in a single discriminated A
 The bespoke engine also carries the app's only **vocabulary-backed field** and its only
 **runtime-loaded auxiliary data file**: the CF standard name picker on `standard_identifier`, whose
 ~5,000-name index arrives as a lazy chunk rather than through the bundled schema. Sea names and
-platform types work the other way round — those vocabularies are merged *into* the schema at bundle
-time by `decorateWithNvsLabels` and rendered by an RJSF widget. See
+platform types work the other way round — the schema stores a key (`research_vessel`), and
+`decorateWithNvsLabels` adds each key's NERC title at bundle time from `schemas/nvs_enums.json`,
+which `make schema` copies from the protocol repo. The same file gives `src/schema/nvsUriKeys.json`,
+the URI → key map that migrates metadata saved when these fields held NERC URIs. See
 [`cf-standard-names.md`](cf-standard-names.md) before touching either path.
 
 ## 3. Variable polymorphism — what's already correct (don't "fix" it)

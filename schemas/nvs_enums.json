@@ -1,0 +1,861 @@
+{
+ "SeaNames": [
+  {
+   "key": "adriatic_sea_mediterranean_sea",
+   "title": "Adriatic Sea (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Bg/"
+  },
+  {
+   "key": "aegean_sea_the_archipelago_mediterranean_sea",
+   "title": "Aegean Sea (The Archipelago) (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Bh/"
+  },
+  {
+   "key": "alboran_sea_mediterranean_sea",
+   "title": "Alboran Sea (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Ab/"
+  },
+  {
+   "key": "andaman_or_burma_sea",
+   "title": "Andaman or Burma Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/44/"
+  },
+  {
+   "key": "arabian_sea",
+   "title": "Arabian Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/39/"
+  },
+  {
+   "key": "arafura_sea_east_indian_archipelago",
+   "title": "Arafura Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48h/"
+  },
+  {
+   "key": "aral_sea",
+   "title": "Aral Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/ARA/"
+  },
+  {
+   "key": "arctic_ocean",
+   "title": "Arctic Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/17/"
+  },
+  {
+   "key": "arctic_ocean_lincoln_sea",
+   "title": "Arctic Ocean - Lincoln Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/17a/"
+  },
+  {
+   "key": "atlantic_ocean",
+   "title": "Atlantic Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/200/"
+  },
+  {
+   "key": "balearic_iberian_sea_mediterranean_sea",
+   "title": "Balearic (Iberian) Sea (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Ac/"
+  },
+  {
+   "key": "bali_sea_east_indian_archipelago",
+   "title": "Bali Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48l/"
+  },
+  {
+   "key": "baltic_sea",
+   "title": "Baltic Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/01/"
+  },
+  {
+   "key": "banda_sea_east_indian_archipelago",
+   "title": "Banda Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48g/"
+  },
+  {
+   "key": "barents_sea",
+   "title": "Barents Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/07/"
+  },
+  {
+   "key": "bass_strait_great_australian_bight",
+   "title": "Bass Strait (Great Australian Bight)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/62a/"
+  },
+  {
+   "key": "bay_of_bengal",
+   "title": "Bay of Bengal",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/43/"
+  },
+  {
+   "key": "bay_of_biscay",
+   "title": "Bay of Biscay",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/22/"
+  },
+  {
+   "key": "bay_of_fundy",
+   "title": "Bay of Fundy",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/25/"
+  },
+  {
+   "key": "beaufort_sea",
+   "title": "Beaufort Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/13/"
+  },
+  {
+   "key": "bering_sea",
+   "title": "Bering Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/55/"
+  },
+  {
+   "key": "bismarck_sea",
+   "title": "Bismarck Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/66/"
+  },
+  {
+   "key": "black_sea",
+   "title": "Black Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/30/"
+  },
+  {
+   "key": "bristol_channel",
+   "title": "Bristol Channel",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/20/"
+  },
+  {
+   "key": "caribbean_sea",
+   "title": "Caribbean Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/27/"
+  },
+  {
+   "key": "caspian_sea",
+   "title": "Caspian Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/CAS/"
+  },
+  {
+   "key": "celebes_sea_east_indian_archipelago",
+   "title": "Celebes Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48b/"
+  },
+  {
+   "key": "celtic_sea",
+   "title": "Celtic Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/21a/"
+  },
+  {
+   "key": "ceram_sea_east_indian_archipelago",
+   "title": "Ceram Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48f/"
+  },
+  {
+   "key": "chukchi_sea",
+   "title": "Chukchi Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/12/"
+  },
+  {
+   "key": "coastal_waters_of_se_alaska_and_british_columbia",
+   "title": "Coastal Waters of SE Alaska and British Columbia",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/59/"
+  },
+  {
+   "key": "coral_sea",
+   "title": "Coral Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/64/"
+  },
+  {
+   "key": "davis_strait",
+   "title": "Davis Strait",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/15/"
+  },
+  {
+   "key": "east_indian_archipelago_indonesia",
+   "title": "East Indian Archipelago (Indonesia)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48/"
+  },
+  {
+   "key": "east_siberian_sea",
+   "title": "East Siberian Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/11/"
+  },
+  {
+   "key": "eastern_china_sea_tung_hai",
+   "title": "Eastern China Sea (Tung Hai)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/50/"
+  },
+  {
+   "key": "eastern_scheldt",
+   "title": "Eastern Scheldt",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/ESC/"
+  },
+  {
+   "key": "english_channel",
+   "title": "English Channel",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/21/"
+  },
+  {
+   "key": "flores_sea_east_indian_archipelago",
+   "title": "Flores Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48j/"
+  },
+  {
+   "key": "fram_strait",
+   "title": "Fram Strait",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/FRM/"
+  },
+  {
+   "key": "great_australian_bight",
+   "title": "Great Australian Bight",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/62/"
+  },
+  {
+   "key": "greenland_sea",
+   "title": "Greenland Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/05/"
+  },
+  {
+   "key": "gulf_of_aden",
+   "title": "Gulf of Aden",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/38/"
+  },
+  {
+   "key": "gulf_of_alaska",
+   "title": "Gulf of Alaska",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/58/"
+  },
+  {
+   "key": "gulf_of_aqaba",
+   "title": "Gulf of Aqaba",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/36/"
+  },
+  {
+   "key": "gulf_of_boni_east_indian_archipelago",
+   "title": "Gulf of Boni (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48k/"
+  },
+  {
+   "key": "gulf_of_bothnia_baltic_sea",
+   "title": "Gulf of Bothnia (Baltic Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/01a/"
+  },
+  {
+   "key": "gulf_of_california",
+   "title": "Gulf of California",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/60/"
+  },
+  {
+   "key": "gulf_of_finland_baltic_sea",
+   "title": "Gulf of Finland (Baltic Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/01b/"
+  },
+  {
+   "key": "gulf_of_guinea",
+   "title": "Gulf of Guinea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/34/"
+  },
+  {
+   "key": "gulf_of_iran_persian_gulf",
+   "title": "Gulf of Iran (Persian Gulf)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/41/"
+  },
+  {
+   "key": "gulf_of_mexico",
+   "title": "Gulf of Mexico",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/26/"
+  },
+  {
+   "key": "gulf_of_oman",
+   "title": "Gulf of Oman",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/40/"
+  },
+  {
+   "key": "gulf_of_riga_baltic_sea",
+   "title": "Gulf of Riga (Baltic Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/01c/"
+  },
+  {
+   "key": "gulf_of_st_lawrence",
+   "title": "Gulf of St. Lawrence",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/24/"
+  },
+  {
+   "key": "gulf_of_suez",
+   "title": "Gulf of Suez",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/35/"
+  },
+  {
+   "key": "gulf_of_thailand_siam",
+   "title": "Gulf of Thailand (Siam)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/47/"
+  },
+  {
+   "key": "gulf_of_tomini_east_indian_archipelago",
+   "title": "Gulf of Tomini (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48d/"
+  },
+  {
+   "key": "halmahera_sea_east_indian_archipelago",
+   "title": "Halmahera Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48e/"
+  },
+  {
+   "key": "hudson_bay",
+   "title": "Hudson Bay",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/16/"
+  },
+  {
+   "key": "hudson_strait",
+   "title": "Hudson Strait",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/16a/"
+  },
+  {
+   "key": "iceland_sea",
+   "title": "Iceland Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/ICS/"
+  },
+  {
+   "key": "ijsselmeer",
+   "title": "IJsselmeer",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/IJM/"
+  },
+  {
+   "key": "indian_ocean",
+   "title": "Indian Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/45/"
+  },
+  {
+   "key": "inner_seas_off_the_west_coast_of_scotland",
+   "title": "Inner Seas off the West Coast of Scotland",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/18/"
+  },
+  {
+   "key": "ionian_sea_mediterranean_sea",
+   "title": "Ionian Sea (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Bf/"
+  },
+  {
+   "key": "irish_sea_and_st_george_s_channel",
+   "title": "Irish Sea and St. George's Channel",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/19/"
+  },
+  {
+   "key": "irminger_sea",
+   "title": "Irminger Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/IRM/"
+  },
+  {
+   "key": "japan_sea",
+   "title": "Japan Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/52/"
+  },
+  {
+   "key": "java_sea_east_indian_archipelago",
+   "title": "Java Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48n/"
+  },
+  {
+   "key": "kara_sea",
+   "title": "Kara Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/09/"
+  },
+  {
+   "key": "kattegat_sound_and_belts",
+   "title": "Kattegat, Sound and Belts",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/02/"
+  },
+  {
+   "key": "labrador_sea_davis_strait",
+   "title": "Labrador Sea (Davis Strait)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/15a/"
+  },
+  {
+   "key": "laccadive_sea",
+   "title": "Laccadive Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/42/"
+  },
+  {
+   "key": "laptev_sea_or_nordenskjold_sea",
+   "title": "Laptev Sea (or Nordenskjold Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/10/"
+  },
+  {
+   "key": "ligurian_sea_mediterranean_sea",
+   "title": "Ligurian Sea (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Ad/"
+  },
+  {
+   "key": "makassar_strait_east_indian_archipelago",
+   "title": "Makassar Strait (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48m/"
+  },
+  {
+   "key": "malacca_and_singapore_straits",
+   "title": "Malacca and Singapore Straits",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/46/"
+  },
+  {
+   "key": "malacca_strait",
+   "title": "Malacca Strait",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/46a/"
+  },
+  {
+   "key": "markermeer",
+   "title": "Markermeer",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/MKM/"
+  },
+  {
+   "key": "mediterranean_sea",
+   "title": "Mediterranean Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28/"
+  },
+  {
+   "key": "mediterranean_sea_eastern_basin",
+   "title": "Mediterranean Sea - Eastern basin",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28B/"
+  },
+  {
+   "key": "mediterranean_sea_western_basin",
+   "title": "Mediterranean Sea - Western basin",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28A/"
+  },
+  {
+   "key": "molukka_sea_east_indian_archipelago",
+   "title": "Molukka Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48c/"
+  },
+  {
+   "key": "mozambique_channel_indian_ocean",
+   "title": "Mozambique Channel (Indian Ocean)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/45a/"
+  },
+  {
+   "key": "north_atlantic_ocean",
+   "title": "North Atlantic Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/23/"
+  },
+  {
+   "key": "north_east_atlantic_ocean_limit_40w",
+   "title": "North East Atlantic Ocean (limit 40W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/23a/"
+  },
+  {
+   "key": "north_east_pacific_ocean_limit_180w",
+   "title": "North East Pacific Ocean (limit 180W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/57a/"
+  },
+  {
+   "key": "north_pacific_ocean",
+   "title": "North Pacific Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/57/"
+  },
+  {
+   "key": "north_sea",
+   "title": "North Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/04/"
+  },
+  {
+   "key": "north_west_atlantic_ocean_limit_40w",
+   "title": "North West Atlantic Ocean (limit 40W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/23b/"
+  },
+  {
+   "key": "north_west_pacific_ocean_limit_180w",
+   "title": "North West Pacific Ocean (limit 180W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/57b/"
+  },
+  {
+   "key": "norwegian_sea",
+   "title": "Norwegian Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/06/"
+  },
+  {
+   "key": "pacific_ocean",
+   "title": "Pacific Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/500/"
+  },
+  {
+   "key": "philippine_sea",
+   "title": "Philippine Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/56/"
+  },
+  {
+   "key": "red_sea",
+   "title": "Red Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/37/"
+  },
+  {
+   "key": "rio_de_la_plata",
+   "title": "Rio de La Plata",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/33/"
+  },
+  {
+   "key": "savu_sea_east_indian_archipelago",
+   "title": "Savu Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48o/"
+  },
+  {
+   "key": "sea_of_azov",
+   "title": "Sea of Azov",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/31/"
+  },
+  {
+   "key": "sea_of_marmara",
+   "title": "Sea of Marmara",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/29/"
+  },
+  {
+   "key": "sea_of_okhotsk",
+   "title": "Sea of Okhotsk",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/54/"
+  },
+  {
+   "key": "seto_naikai_or_inland_sea",
+   "title": "Seto Naikai or Inland Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/53/"
+  },
+  {
+   "key": "singapore_strait",
+   "title": "Singapore Strait",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/46b/"
+  },
+  {
+   "key": "skagerrak",
+   "title": "Skagerrak",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/03/"
+  },
+  {
+   "key": "solomon_sea",
+   "title": "Solomon Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/65/"
+  },
+  {
+   "key": "south_atlantic_ocean",
+   "title": "South Atlantic Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/32/"
+  },
+  {
+   "key": "south_china_sea_nan_hai",
+   "title": "South China Sea (Nan Hai)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/49/"
+  },
+  {
+   "key": "south_east_atlantic_ocean_limit_20w",
+   "title": "South East Atlantic Ocean (limit 20W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/32a/"
+  },
+  {
+   "key": "south_east_pacific_ocean_limit_140w",
+   "title": "South East Pacific Ocean (limit 140W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/61a/"
+  },
+  {
+   "key": "south_pacific_ocean",
+   "title": "South Pacific Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/61/"
+  },
+  {
+   "key": "south_west_atlantic_ocean_limit_20w",
+   "title": "South West Atlantic Ocean (limit 20W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/32b/"
+  },
+  {
+   "key": "south_west_pacific_ocean_limit_140w",
+   "title": "South West Pacific Ocean (limit 140W)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/61b/"
+  },
+  {
+   "key": "southern_ocean",
+   "title": "Southern Ocean",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/SOC/"
+  },
+  {
+   "key": "strait_of_gibraltar_mediterranean_sea",
+   "title": "Strait of Gibraltar (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Aa/"
+  },
+  {
+   "key": "strait_of_sicily",
+   "title": "Strait of Sicily",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28C/"
+  },
+  {
+   "key": "sulu_sea_east_indian_archipelago",
+   "title": "Sulu Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48a/"
+  },
+  {
+   "key": "tasman_sea",
+   "title": "Tasman Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/63/"
+  },
+  {
+   "key": "the_northwestern_passages",
+   "title": "The Northwestern Passages",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/14/"
+  },
+  {
+   "key": "the_northwestern_passages_baffin_bay",
+   "title": "The Northwestern Passages - Baffin Bay",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/14a/"
+  },
+  {
+   "key": "timor_sea_east_indian_archipelago",
+   "title": "Timor Sea (East Indian Archipelago)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/48i/"
+  },
+  {
+   "key": "tyrrhenian_sea_mediterranean_sea",
+   "title": "Tyrrhenian Sea (Mediterranean Sea)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/28Ae/"
+  },
+  {
+   "key": "unknown",
+   "title": "Unknown",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/ZZ/"
+  },
+  {
+   "key": "wadden_sea",
+   "title": "Wadden Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/WAS/"
+  },
+  {
+   "key": "western_scheldt",
+   "title": "Western Scheldt",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/WSC/"
+  },
+  {
+   "key": "white_sea",
+   "title": "White Sea",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/08/"
+  },
+  {
+   "key": "worldwide",
+   "title": "Worldwide",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/GLO/"
+  },
+  {
+   "key": "yellow_sea_hwang_hai",
+   "title": "Yellow Sea (Hwang Hai)",
+   "uri": "http://vocab.nerc.ac.uk/collection/C16/current/51/"
+  }
+ ],
+ "PlatformType": [
+  {
+   "key": "aeroplane",
+   "title": "aeroplane",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/62/"
+  },
+  {
+   "key": "autonomous_surface_water_vehicle",
+   "title": "autonomous surface water vehicle",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/3B/"
+  },
+  {
+   "key": "autonomous_underwater_vehicle",
+   "title": "autonomous underwater vehicle",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/25/"
+  },
+  {
+   "key": "beach_intertidal_zone_structure",
+   "title": "beach/intertidal zone structure",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/13/"
+  },
+  {
+   "key": "coastal_structure",
+   "title": "coastal structure",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/17/"
+  },
+  {
+   "key": "diver",
+   "title": "diver",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/72/"
+  },
+  {
+   "key": "drifting_subsurface_float",
+   "title": "drifting subsurface float",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/44/"
+  },
+  {
+   "key": "drifting_subsurface_profiling_float",
+   "title": "drifting subsurface profiling float",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/46/"
+  },
+  {
+   "key": "drifting_surface_float",
+   "title": "drifting surface float",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/42/"
+  },
+  {
+   "key": "fishing_vessel",
+   "title": "fishing vessel",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/36/"
+  },
+  {
+   "key": "fixed_benthic_node",
+   "title": "fixed benthic node",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/11/"
+  },
+  {
+   "key": "fixed_subsurface_vertical_profiler",
+   "title": "fixed subsurface vertical profiler",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/45/"
+  },
+  {
+   "key": "float",
+   "title": "float",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/47/"
+  },
+  {
+   "key": "glider",
+   "title": "glider",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/6A/"
+  },
+  {
+   "key": "helicopter",
+   "title": "helicopter",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/67/"
+  },
+  {
+   "key": "human",
+   "title": "human",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/71/"
+  },
+  {
+   "key": "land_or_seafloor",
+   "title": "land or seafloor",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/10/"
+  },
+  {
+   "key": "land_onshore_structure",
+   "title": "land/onshore structure",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/14/"
+  },
+  {
+   "key": "land_onshore_vehicle",
+   "title": "land/onshore vehicle",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/15/"
+  },
+  {
+   "key": "lowered_unmanned_submersible",
+   "title": "lowered unmanned submersible",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/26/"
+  },
+  {
+   "key": "man_powered_boat",
+   "title": "man-powered boat",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/38/"
+  },
+  {
+   "key": "man_powered_small_boat",
+   "title": "man-powered small boat",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/3A/"
+  },
+  {
+   "key": "mesocosm_bag",
+   "title": "mesocosm bag",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/19/"
+  },
+  {
+   "key": "mesocosm_tank",
+   "title": "mesocosm tank",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/99/"
+  },
+  {
+   "key": "moored_surface_buoy",
+   "title": "moored surface buoy",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/41/"
+  },
+  {
+   "key": "mooring",
+   "title": "mooring",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/48/"
+  },
+  {
+   "key": "offshore_structure",
+   "title": "offshore structure",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/16/"
+  },
+  {
+   "key": "propelled_unmanned_submersible",
+   "title": "propelled unmanned submersible",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/22/"
+  },
+  {
+   "key": "research_aeroplane",
+   "title": "research aeroplane",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/61/"
+  },
+  {
+   "key": "research_vessel",
+   "title": "research vessel",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/31/"
+  },
+  {
+   "key": "river_station",
+   "title": "river station",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/18/"
+  },
+  {
+   "key": "satellite",
+   "title": "satellite",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/68/"
+  },
+  {
+   "key": "sea_bed_vehicle",
+   "title": "sea bed vehicle",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/12/"
+  },
+  {
+   "key": "self_propelled_boat",
+   "title": "self-propelled boat",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/37/"
+  },
+  {
+   "key": "self_propelled_small_boat",
+   "title": "self-propelled small boat",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/33/"
+  },
+  {
+   "key": "ship",
+   "title": "ship",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/30/"
+  },
+  {
+   "key": "sub_surface_gliders",
+   "title": "sub-surface gliders",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/27/"
+  },
+  {
+   "key": "submersible",
+   "title": "submersible",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/20/"
+  },
+  {
+   "key": "subsurface_mooring",
+   "title": "subsurface mooring",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/43/"
+  },
+  {
+   "key": "surface_gliders",
+   "title": "surface gliders",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/3C/"
+  },
+  {
+   "key": "surface_vessel",
+   "title": "surface vessel",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/3Z/"
+  },
+  {
+   "key": "towed_unmanned_submersible",
+   "title": "towed unmanned submersible",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/23/"
+  },
+  {
+   "key": "unmanned_aerial_vehicle",
+   "title": "unmanned aerial vehicle",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/6D/"
+  },
+  {
+   "key": "vessel_at_fixed_position",
+   "title": "vessel at fixed position",
+   "uri": "http://vocab.nerc.ac.uk/collection/L06/current/34/"
+  }
+ ]
+}

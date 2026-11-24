@@ -4,9 +4,12 @@ import {
   migrateExperiment,
   migrateIds,
   migratePHCalibrationStandard,
+  migratePlatformTypeUri,
   migrateProject,
   migratePublicComments,
   migrateResearchProject,
+  migrateSeaNameUris,
+  migrateYsiInstrumentType,
 } from "../migrations";
 
 describe("migratePublicComments", () => {
@@ -203,5 +206,93 @@ describe("migrateIds", () => {
   it("returns the same object when every ID is valid or empty", () => {
     const data = { project_id: "", experiment_id: "planetary_tc26-1" };
     expect(migrateIds(data)).toBe(data);
+  });
+});
+
+describe("migrateSeaNameUris", () => {
+  it("replaces NERC C16 URIs with their keys", () => {
+    const result = migrateSeaNameUris({
+      sea_names: [
+        "http://vocab.nerc.ac.uk/collection/C16/current/23/",
+        "http://vocab.nerc.ac.uk/collection/C16/current/28Bg/",
+      ],
+    });
+    expect(result.sea_names).toEqual(["north_atlantic_ocean", "adriatic_sea_mediterranean_sea"]);
+  });
+
+  it("accepts https and a missing trailing slash", () => {
+    const result = migrateSeaNameUris({
+      sea_names: ["https://vocab.nerc.ac.uk/collection/C16/current/23"],
+    });
+    expect(result.sea_names).toEqual(["north_atlantic_ocean"]);
+  });
+
+  it("keeps keys and values it does not know", () => {
+    const data = { sea_names: ["north_atlantic_ocean", "http://example.org/unknown/"] };
+    expect(migrateSeaNameUris(data)).toBe(data);
+  });
+
+  it("runs as part of migrateProject", () => {
+    const result = migrateProject({
+      sea_names: ["http://vocab.nerc.ac.uk/collection/C16/current/23/"],
+    });
+    expect(result.sea_names).toEqual(["north_atlantic_ocean"]);
+  });
+});
+
+describe("migratePlatformTypeUri", () => {
+  it("replaces a NERC L06 URI with its key", () => {
+    const result = migratePlatformTypeUri({
+      platform_info: {
+        name: "R/V Test",
+        platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/31/",
+      },
+    });
+    expect(result.platform_info).toEqual({ name: "R/V Test", platform_type: "research_vessel" });
+  });
+
+  it("leaves a key alone", () => {
+    const data = { platform_info: { platform_type: "research_vessel" } };
+    expect(migratePlatformTypeUri(data)).toBe(data);
+  });
+
+  it("leaves a dataset without platform info alone", () => {
+    const data = { name: "Dataset" };
+    expect(migratePlatformTypeUri(data)).toBe(data);
+  });
+
+  it("runs as part of migrateDataset", () => {
+    const result = migrateDataset({
+      platform_info: { platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/31/" },
+    });
+    expect(result.platform_info.platform_type).toBe("research_vessel");
+  });
+});
+
+describe("migrateYsiInstrumentType", () => {
+  const withInstrument = (instrument: Record<string, unknown>) => ({
+    variables: [{ long_name: "Oxygen", analyzing_instrument: instrument }],
+  });
+  const instrumentOf = (data: Record<string, any>) => data.variables[0].analyzing_instrument;
+
+  it("turns ysi into other with YSI as the custom type", () => {
+    const result = migrateYsiInstrumentType(
+      withInstrument({ instrument_type: "ysi", model: "EXO2" }),
+    );
+    expect(instrumentOf(result)).toEqual({
+      instrument_type: "other",
+      instrument_type_custom: "YSI",
+      model: "EXO2",
+    });
+  });
+
+  it("leaves other instrument types alone", () => {
+    const data = withInstrument({ instrument_type: "oxygen_sensor" });
+    expect(migrateYsiInstrumentType(data)).toBe(data);
+  });
+
+  it("runs as part of migrateDataset", () => {
+    const result = migrateDataset(withInstrument({ instrument_type: "ysi" }));
+    expect(instrumentOf(result).instrument_type).toBe("other");
   });
 });

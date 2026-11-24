@@ -7,30 +7,11 @@ SCHEMA_REPO_PATH ?= ../oae-data-protocol
 SCHEMA_SOURCE = $(SCHEMA_REPO_PATH)/project/jsonschema/oae_data_protocol.schema.json
 SCHEMA_DEST = schemas/schema.json
 
-# NERC Vocabulary Server (NVS) collections
+# Key, title and NERC URI of each SeaNames and PlatformType value. The JSON Schema lists only keys.
+NVS_ENUMS_SOURCE = $(SCHEMA_REPO_PATH)/project/vocabularies/nvs_enums.json
+NVS_ENUMS_DEST = schemas/nvs_enums.json
+
 NVS_BASE_URL = https://vocab.nerc.ac.uk/collection
-NVS_DIR = schemas/nvs
-SEA_NAMES_FILE = $(NVS_DIR)/sea_names.json
-PLATFORM_TYPES_FILE = $(NVS_DIR)/platform_types.json
-
-$(NVS_DIR):
-	mkdir -p $(NVS_DIR)
-
-$(SEA_NAMES_FILE): $(NVS_DIR)
-	@echo "Fetching SeaDataNet Sea Areas (C16) from NVS..."
-	curl -s -H "Accept: application/ld+json" \
-		"$(NVS_BASE_URL)/C16/current/?_profile=dd" \
-		-o $(SEA_NAMES_FILE)
-
-$(PLATFORM_TYPES_FILE): $(NVS_DIR)
-	@echo "Fetching Platform Types (L06) from NVS..."
-	curl -s -H "Accept: application/ld+json" \
-		"$(NVS_BASE_URL)/L06/current/?_profile=dd" \
-		-o $(PLATFORM_TYPES_FILE)
-
-.PHONY: nvs-vocabs
-nvs-vocabs: $(SEA_NAMES_FILE) $(PLATFORM_TYPES_FILE)
-	@echo "✓ NVS vocabularies fetched"
 
 # CF Standard Names — NVS P07 supplies the canonical URI per name, the CF standard
 # name table supplies canonical units and aliases. Raw fetches are ~5MB and are not
@@ -64,7 +45,7 @@ cf-vocab-refresh:
 	$(MAKE) cf-vocab
 
 .PHONY: schema
-schema: nvs-vocabs
+schema:
 	@echo "Checking oae-data-protocol repository status..."
 	@if [ ! -e "$(SCHEMA_REPO_PATH)/.git" ]; then \
 		echo "Error: $(SCHEMA_REPO_PATH) is not a git repository"; \
@@ -84,4 +65,5 @@ schema: nvs-vocabs
 	fi
 	@echo "Protocol git hash: $(PROTOCOL_GIT_HASH)"
 	cp $(SCHEMA_SOURCE) $(SCHEMA_DEST)
+	cp $(NVS_ENUMS_SOURCE) $(NVS_ENUMS_DEST)
 	node scripts/bundle-schema.mjs $(SCHEMA_DEST) $(PROTOCOL_GIT_HASH)

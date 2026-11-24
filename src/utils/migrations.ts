@@ -16,6 +16,7 @@
  *   3. Add tests in __tests__/migrations.test.ts
  */
 
+import nvsUriKeys from "@/schema/nvsUriKeys.json";
 import schema from "@/schema/schema.bundled.json";
 import { migrateFormDataBoxStrings } from "./spatialUtils";
 
@@ -138,6 +139,54 @@ export function migratePHCalibrationStandard(data: Record<string, any>): Record<
   return changed ? { ...data, variables: next } : data;
 }
 
+/** The key for a NERC URI, or the value unchanged. Accepts https and a missing trailing slash. */
+function nvsKey(keys: Record<string, string>, value: unknown): unknown {
+  if (typeof value !== "string" || !value.includes("vocab.nerc.ac.uk")) return value;
+  const uri = `${value.replace(/^https:/, "http:").replace(/\/$/, "")}/`;
+  return keys[uri] ?? value;
+}
+
+/** Protocol 0.8.0 stores sea names as keys (`north_atlantic_ocean`), not NERC C16 URIs. */
+export function migrateSeaNameUris(data: Record<string, any>): Record<string, any> {
+  const names = data?.sea_names;
+  if (!Array.isArray(names)) return data;
+  const next = names.map((name) => nvsKey(nvsUriKeys.SeaNames, name));
+  return next.some((name, i) => name !== names[i]) ? { ...data, sea_names: next } : data;
+}
+
+/** Protocol 0.8.0 stores the platform type as a key (`research_vessel`), not a NERC L06 URI. */
+export function migratePlatformTypeUri(data: Record<string, any>): Record<string, any> {
+  const platform = data?.platform_info;
+  if (!platform || typeof platform !== "object") return data;
+  const key = nvsKey(nvsUriKeys.PlatformType, platform.platform_type);
+  if (key === platform.platform_type) return data;
+  return { ...data, platform_info: { ...platform, platform_type: key } };
+}
+
+/**
+ * Protocol 0.8.0 dropped the `ysi` instrument type, which named a manufacturer.
+ * It becomes `other` with "YSI" as the custom type.
+ */
+export function migrateYsiInstrumentType(data: Record<string, any>): Record<string, any> {
+  const variables = data?.variables;
+  if (!Array.isArray(variables)) return data;
+  let changed = false;
+  const next = variables.map((variable) => {
+    const instrument = variable?.analyzing_instrument;
+    if (instrument?.instrument_type !== "ysi") return variable;
+    changed = true;
+    return {
+      ...variable,
+      analyzing_instrument: {
+        ...instrument,
+        instrument_type: "other",
+        instrument_type_custom: instrument.instrument_type_custom || "YSI",
+      },
+    };
+  });
+  return changed ? { ...data, variables: next } : data;
+}
+
 type Migration = (data: Record<string, any>) => Record<string, any>;
 
 // Each entity runs only its own migrations, in order. Return the same reference
@@ -146,6 +195,7 @@ const PROJECT_MIGRATIONS: Migration[] = [
   migrateFormDataBoxStrings, // v0: W S E N → S W N E (SOSO format)
   migrateResearchProject, // 0.6.0: research_project → name
   migrateIds, // 0.8.0: project_id pattern
+  migrateSeaNameUris, // 0.8.0: NERC C16 URIs → keys
 ];
 const EXPERIMENT_MIGRATIONS: Migration[] = [
   migrateFormDataBoxStrings, // v0: W S E N → S W N E (SOSO format)
@@ -155,6 +205,8 @@ const EXPERIMENT_MIGRATIONS: Migration[] = [
 const DATASET_MIGRATIONS: Migration[] = [
   migratePHCalibrationStandard, // 0.6.0: pH calibration standard_used, dye type rename
   migrateIds, // 0.8.0: project_id, experiment_id pattern
+  migratePlatformTypeUri, // 0.8.0: NERC L06 URI → key
+  migrateYsiInstrumentType, // 0.8.0: ysi → other, custom "YSI"
 ];
 
 function runMigrations<T extends Record<string, any>>(migrations: Migration[], data: T): T {

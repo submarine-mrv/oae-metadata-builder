@@ -18,6 +18,11 @@ you use it; minor versions add features or adopt a new schema version; patches f
   underscores, up to 64 characters. The ID field shows the rule as you type, and leaving it with an invalid ID
   restores the previous one. Saved projects and imported files with IDs that break the rule are cleaned
   when they load (`Ebb Carbon/2024` becomes `Ebb_Carbon_2024`).
+- Sea names and platform types are saved as short names (`north_atlantic_ocean`, `research_vessel`)
+  instead of NERC vocabulary links. The dropdowns look the same. Saved projects and imported files
+  that hold the links are converted when they load.
+- Analyzing instrument type drops "YSI", which named a manufacturer, and adds "Optical Backscatter
+  Sensor". A variable saved with YSI becomes "Other" with "YSI" as its custom type.
 - Project sharing is tied to each person's account rather than their email address, so it
   follows an email change.
 - Uses schema 0.6.1, which publishes a single JSON Schema and drops the unused `experiments`

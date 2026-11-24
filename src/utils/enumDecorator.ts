@@ -30,7 +30,6 @@ const ENUM_OVERRIDES: Record<string, string> = {
   sea_bird_seafet_v1: "Sea-Bird SeaFET V1",
   sea_bird_seafet_v2: "Sea-Bird SeaFET V2",
   sea_bird_seaphox: "Sea-Bird SeapHOx",
-  ysi: "YSI",
   high_performance_liquid_chromatography: "High Performance Liquid Chromatogrpahy (HPLC)",
   acoustic_doppler_current_profiler: "Acoustic Doppler Current Profiler (ADCP)",
   isotope_ratio_mass_spectrometers: "Isotope Ratio Mass Spectrometers (IRMS)",
