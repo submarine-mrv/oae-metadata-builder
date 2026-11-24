@@ -163,30 +163,6 @@ export function migratePlatformTypeUri(data: Record<string, any>): Record<string
   return { ...data, platform_info: { ...platform, platform_type: key } };
 }
 
-/**
- * Protocol 0.8.0 dropped the `ysi` instrument type, which named a manufacturer.
- * It becomes `other` with "YSI" as the custom type.
- */
-export function migrateYsiInstrumentType(data: Record<string, any>): Record<string, any> {
-  const variables = data?.variables;
-  if (!Array.isArray(variables)) return data;
-  let changed = false;
-  const next = variables.map((variable) => {
-    const instrument = variable?.analyzing_instrument;
-    if (instrument?.instrument_type !== "ysi") return variable;
-    changed = true;
-    return {
-      ...variable,
-      analyzing_instrument: {
-        ...instrument,
-        instrument_type: "other",
-        instrument_type_custom: instrument.instrument_type_custom || "YSI",
-      },
-    };
-  });
-  return changed ? { ...data, variables: next } : data;
-}
-
 type Migration = (data: Record<string, any>) => Record<string, any>;
 
 // Each entity runs only its own migrations, in order. Return the same reference
@@ -206,7 +182,6 @@ const DATASET_MIGRATIONS: Migration[] = [
   migratePHCalibrationStandard, // 0.6.0: pH calibration standard_used, dye type rename
   migrateIds, // 0.8.0: project_id, experiment_id pattern
   migratePlatformTypeUri, // 0.8.0: NERC L06 URI → key
-  migrateYsiInstrumentType, // 0.8.0: ysi → other, custom "YSI"
 ];
 
 function runMigrations<T extends Record<string, any>>(migrations: Migration[], data: T): T {

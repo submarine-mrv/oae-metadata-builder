@@ -22,7 +22,7 @@ you use it; minor versions add features or adopt a new schema version; patches f
   instead of NERC vocabulary links. The dropdowns look the same. Saved projects and imported files
   that hold the links are converted when they load.
 - Analyzing instrument type drops "YSI", which named a manufacturer, and adds "Optical Backscatter
-  Sensor". A variable saved with YSI becomes "Other" with "YSI" as its custom type.
+  Sensor".
 - Project sharing is tied to each person's account rather than their email address, so it
   follows an email change.
 - Uses schema 0.6.1, which publishes a single JSON Schema and drops the unused `experiments`

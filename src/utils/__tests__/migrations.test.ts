@@ -9,7 +9,6 @@ import {
   migratePublicComments,
   migrateResearchProject,
   migrateSeaNameUris,
-  migrateYsiInstrumentType,
 } from "../migrations";
 
 describe("migratePublicComments", () => {
@@ -266,33 +265,5 @@ describe("migratePlatformTypeUri", () => {
       platform_info: { platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/31/" },
     });
     expect(result.platform_info.platform_type).toBe("research_vessel");
-  });
-});
-
-describe("migrateYsiInstrumentType", () => {
-  const withInstrument = (instrument: Record<string, unknown>) => ({
-    variables: [{ long_name: "Oxygen", analyzing_instrument: instrument }],
-  });
-  const instrumentOf = (data: Record<string, any>) => data.variables[0].analyzing_instrument;
-
-  it("turns ysi into other with YSI as the custom type", () => {
-    const result = migrateYsiInstrumentType(
-      withInstrument({ instrument_type: "ysi", model: "EXO2" }),
-    );
-    expect(instrumentOf(result)).toEqual({
-      instrument_type: "other",
-      instrument_type_custom: "YSI",
-      model: "EXO2",
-    });
-  });
-
-  it("leaves other instrument types alone", () => {
-    const data = withInstrument({ instrument_type: "oxygen_sensor" });
-    expect(migrateYsiInstrumentType(data)).toBe(data);
-  });
-
-  it("runs as part of migrateDataset", () => {
-    const result = migrateDataset(withInstrument({ instrument_type: "ysi" }));
-    expect(instrumentOf(result).instrument_type).toBe("other");
   });
 });
