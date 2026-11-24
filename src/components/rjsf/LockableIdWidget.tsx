@@ -16,12 +16,9 @@
 import { ActionIcon, Box, Text, TextInput, Tooltip } from "@mantine/core";
 import type { FormContextType, RJSFSchema, StrictRJSFSchema, WidgetProps } from "@rjsf/utils";
 import { IconInfoCircle, IconPencil } from "@tabler/icons-react";
-import { useAtomValue } from "jotai";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { activeProjectIdAtom } from "@/state/atoms";
-import { DUPLICATE_ID_MESSAGE } from "@/workspace/duplicateIds";
-import { rejectedIdsAtom } from "@/workspace/syncState";
+import { useIdAvailability } from "@/workspace/useIdAvailability";
 import DescriptionModal from "./DescriptionModal";
 
 function matchesPattern(value: unknown, pattern: string | undefined): boolean {
@@ -40,6 +37,7 @@ export default function LockableIdWidget<
 >(props: WidgetProps<T, S, F>) {
   const {
     id,
+    name,
     value,
     placeholder,
     required,
@@ -54,13 +52,6 @@ export default function LockableIdWidget<
     uiSchema,
   } = props;
 
-  const projectId = useAtomValue(activeProjectIdAtom);
-  const rejectedIds = useAtomValue(rejectedIdsAtom);
-  const duplicateId =
-    typeof value === "string" &&
-    value !== "" &&
-    !!projectId &&
-    (rejectedIds[projectId] ?? []).includes(value);
   const description = schema?.description;
   const useModal = uiSchema?.["ui:descriptionModal"] === true;
   const [modalOpened, setModalOpened] = useState(false);
@@ -77,6 +68,12 @@ export default function LockableIdWidget<
   const [isLocked, setIsLocked] = useState(() => (value && isValid ? true : defaultLocked));
   const [hasBeenUnlockedManually, setHasBeenUnlockedManually] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const availability = useIdAvailability(
+    name === "project_id" ? "project" : "experiment",
+    value,
+    isFocused,
+    isValid,
+  );
 
   // Auto-lock when value appears (if not manually unlocked and not focused)
   useEffect(() => {
@@ -125,11 +122,7 @@ export default function LockableIdWidget<
   );
 
   const hasError = rawErrors && rawErrors.length > 0;
-  const errorMessage = duplicateId
-    ? DUPLICATE_ID_MESSAGE
-    : hasError
-      ? rawErrors.join(", ")
-      : undefined;
+  const errorMessage = hasError ? rawErrors.join(", ") : undefined;
 
   const lockedStyles = {
     input: {
@@ -151,6 +144,16 @@ export default function LockableIdWidget<
           disabled={disabled}
           readOnly={readonly || isLocked}
           error={errorMessage}
+          description={
+            availability.message ? (
+              <span role="status">
+                {availability.message}{" "}
+                <button type="button" className="underline" onClick={availability.retry}>
+                  Recheck ID
+                </button>
+              </span>
+            ) : undefined
+          }
           onChange={handleChange}
           onFocus={handleFocus}
           onBlur={handleBlur}

@@ -8,18 +8,17 @@ you use it; minor versions add features or adopt a new schema version; patches f
 
 ### Added
 
-- Sharing a project with someone who has no account emails them an invitation. They set a
-  password when they accept it and then see the project. The Share dialog shows invited people as
-  Pending, with Resend. If the invitation email can't be sent, the person isn't added.
 - Each project, experiment and dataset has its own URL, such as
-  `/projects/KIEL-2025/experiments/EXP-1`, so you can bookmark a page or send it to someone on the
-  project. The URL uses the project and experiment IDs, which follows them as you edit them.
+  `/projects/<project-uuid>/experiments/<experiment-uuid>`, so you can bookmark a page or send it
+  to someone on the project. Links use internal IDs and stay the same when metadata IDs change.
   "Copy link" in the menu and the Share dialog copies it. A link to something that can't be found
   says so. The old `/overview`, `/project`, `/experiment` and `/dataset` addresses still open the
   current project.
-- Project and experiment IDs must be unique across all projects and experiments, ignoring case. A
-  project with an ID that is already in use shows a warning on the ID field and doesn't sync to the
-  cloud until you choose a unique ID or leave it empty.
+- Project and experiment IDs are checked against published metadata, ignoring case. An ID already
+  in use shows an advisory to change it before publishing; the complete draft still saves.
+- Sharing a project with someone who has no account emails them an invitation. They set a
+  password when they accept it and then see the project. The Share dialog shows invited people as
+  Pending, with Resend. If the invitation email can't be sent, the person isn't added.
 
 ### Updated
 

@@ -33,19 +33,16 @@ Guests and the memory auth provider retain browser persistence. Enable with
   saved. Project members, including viewers, can open those links. Copy link is
   also hidden on not-found pages, where no specific entity
   is selected. A link resolves only among projects the recipient can access, and
-  a missing match reads as "can't be found", just like a deleted project. Human
-  IDs share a global project/experiment namespace; conflicting local drafts use
-  internal-ID links, with no multiple-matches chooser. See `docs/multi-project.md`.
-  Signing in from the not-found page returns to the link, unless it contains
-  characters that need encoding, which `safeReturnTo` rejects; those land on
-  the overview.
+  a missing match reads as "can't be found", just like a deleted project. All
+  links use stable internal IDs, including after publication. Human metadata IDs
+  never enter URLs. See `docs/multi-project.md`.
 - Conditional saves/deletes use the acknowledged hash to reject stale writes.
-- Stopgap until submarine-mrv/oae-data-commons#236: the backend's
-  `metadata_builder_unique_ids` table reserves project and experiment IDs,
-  exactly as typed, on each save; uniqueness ignores case. A save with an ID
-  already in use is rejected and names the duplicate IDs; the ID
-  field shows a warning, the save is not retried automatically, and the next
-  edit (a unique or empty ID) syncs again. Other projects still save.
+- Draft saves accept duplicate project and experiment metadata IDs unchanged.
+  `check_metadata_builder_id_availability` checks catalog availability when an
+  ID field loads or loses focus, not on every keystroke. A field advisory explains
+  conflicts or check failures without blocking edits or sync, and offers Recheck ID.
+  Publication still enforces uniqueness case-insensitively with database indexes.
+  Drafts do not reserve names, so an available ID may be claimed before publication.
 - Experiment and dataset IDs are UUIDs. Older drafts, such as guest projects in
   browser storage, numbered them; parsing turns those into `experiment-N` / `dataset-N`, the same in every
   tab, so two people loading one old draft agree on its IDs.
