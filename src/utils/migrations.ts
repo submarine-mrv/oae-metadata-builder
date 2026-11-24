@@ -16,7 +16,7 @@
  *   3. Add tests in __tests__/migrations.test.ts
  */
 
-import nvsUriKeys from "@/schema/nvsUriKeys.json";
+import nvsUriKeys from "@/data/nvsUriKeys.json";
 import schema from "@/schema/schema.bundled.json";
 import { migrateFormDataBoxStrings } from "./spatialUtils";
 
@@ -139,7 +139,10 @@ export function migratePHCalibrationStandard(data: Record<string, any>): Record<
   return changed ? { ...data, variables: next } : data;
 }
 
-/** The key for a NERC URI, or the value unchanged. Accepts https and a missing trailing slash. */
+/**
+ * The key for a NERC URI, or the value unchanged. Accepts https and a missing trailing slash.
+ * `nvsUriKeys.json` lists the URIs the 0.7.0 schema allowed and is never regenerated.
+ */
 function nvsKey(keys: Record<string, string>, value: unknown): unknown {
   if (typeof value !== "string" || !value.includes("vocab.nerc.ac.uk")) return value;
   const uri = `${value.replace(/^https:/, "http:").replace(/\/$/, "")}/`;

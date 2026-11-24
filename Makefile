@@ -7,9 +7,9 @@ SCHEMA_REPO_PATH ?= ../oae-data-protocol
 SCHEMA_SOURCE = $(SCHEMA_REPO_PATH)/project/jsonschema/oae_data_protocol.schema.json
 SCHEMA_DEST = schemas/schema.json
 
-# Key, title and NERC URI of each SeaNames and PlatformType value. The JSON Schema lists only keys.
-NVS_ENUMS_SOURCE = $(SCHEMA_REPO_PATH)/project/vocabularies/nvs_enums.json
-NVS_ENUMS_DEST = schemas/nvs_enums.json
+# Display names of enum values, {EnumName: {key: title}}. The JSON Schema lists only keys.
+ENUM_NAMES_SOURCE = $(SCHEMA_REPO_PATH)/project/enum_names.json
+ENUM_NAMES_DEST = schemas/enum_names.json
 
 NVS_BASE_URL = https://vocab.nerc.ac.uk/collection
 
@@ -65,5 +65,5 @@ schema:
 	fi
 	@echo "Protocol git hash: $(PROTOCOL_GIT_HASH)"
 	cp $(SCHEMA_SOURCE) $(SCHEMA_DEST)
-	cp $(NVS_ENUMS_SOURCE) $(NVS_ENUMS_DEST)
+	cp $(ENUM_NAMES_SOURCE) $(ENUM_NAMES_DEST)
 	node scripts/bundle-schema.mjs $(SCHEMA_DEST) $(PROTOCOL_GIT_HASH)

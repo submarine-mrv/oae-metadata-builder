@@ -5,10 +5,8 @@ import { readFile, writeFile } from "node:fs/promises";
 const INPUT = "./schemas/schema.json"; // LinkML output
 const OUTPUT = "./src/schema/schema.bundled.json";
 
-// Key, title and NERC URI per SeaNames and PlatformType value, copied from the protocol by `make schema`.
-const NVS_ENUMS_FILE = "./schemas/nvs_enums.json";
-// Old NERC URI → key, for migrating metadata saved before protocol 0.8.0.
-const NVS_URI_KEYS_OUTPUT = "./src/schema/nvsUriKeys.json";
+// Display names of enum values, {EnumName: {key: title}}, copied from the protocol by `make schema`.
+const ENUM_NAMES_FILE = "./schemas/enum_names.json";
 
 // Get protocol git hash from command line argument
 const protocolGitHash = process.argv[3];
@@ -30,7 +28,7 @@ const base = await $RefParser.bundle(INPUT, {
   dereference: { circular: "ignore" }
 });
 
-const nvsEnums = JSON.parse(await readFile(NVS_ENUMS_FILE, "utf-8"));
+const enumNames = JSON.parse(await readFile(ENUM_NAMES_FILE, "utf-8"));
 
 // Capitalize first letter of each word in NVS labels, leaving rest untouched.
 // Splits on spaces and "/" (e.g., "beach/intertidal zone" → "Beach/Intertidal Zone").
@@ -40,12 +38,11 @@ function capitalizeLabel(label) {
   return label.replace(/(?:^|[ /])\S/g, (ch) => ch.toUpperCase());
 }
 
-// { const, title } per value, sorted by title. `allowedKeys` is the schema's own enum.
-function labelsToOneOf(labels, allowedKeys = null) {
-  const titles = new Map(labels.map(({ key, title }) => [key, capitalizeLabel(title)]));
-  const keys = allowedKeys ?? [...titles.keys()];
+// { const, title } per value, sorted by title. `names` is { key: title }; `allowedKeys` is the schema's own enum.
+function labelsToOneOf(names, allowedKeys = null) {
+  const keys = allowedKeys ?? Object.keys(names);
   return keys
-    .map((key) => ({ const: key, title: titles.get(key) ?? key }))
+    .map((key) => ({ const: key, title: names[key] ? capitalizeLabel(names[key]) : key }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
@@ -58,7 +55,7 @@ function labelsToOneOf(labels, allowedKeys = null) {
  * @param {Object} schema - The full schema
  * @param {Object} config - Decoration config
  * @param {string} config.name - Human-readable name for logging
- * @param {Array} config.labels - `{ key, title }` per value
+ * @param {Object} config.labels - `{ key: title }` for the enum
  * @param {string} config.defName - Name of the $def to modify (e.g., "PlatformType")
  * @param {string} [config.fieldPath] - Dot-separated path to field within $def (e.g., "properties.sea_names")
  * @param {"enum"|"array"} config.type - How to apply the decoration
@@ -419,14 +416,14 @@ function discriminateUnions(schema, configs) {
 const nvsDecorations = [
   {
     name: "Sea Names",
-    labels: nvsEnums.SeaNames,
+    labels: enumNames.SeaNames,
     defName: "Project",
     fieldPath: "properties.sea_names",
     type: "array"
   },
   {
     name: "Platform Types",
-    labels: nvsEnums.PlatformType,
+    labels: enumNames.PlatformType,
     defName: "PlatformType",
     type: "enum"
   }
@@ -519,14 +516,6 @@ if (protocolGitHash) {
 }
 
 await writeFile(OUTPUT, JSON.stringify(decorated, null, 2));
-
-const nvsUriKeys = Object.fromEntries(
-  Object.entries(nvsEnums).map(([name, values]) => [
-    name,
-    Object.fromEntries(values.map(({ uri, key }) => [uri, key]))
-  ])
-);
-await writeFile(NVS_URI_KEYS_OUTPUT, `${JSON.stringify(nvsUriKeys, null, 2)}\n`);
 console.log("✅ Bundled schema written to", OUTPUT);
 console.log(
   `   - Protocol version: ${decorated["version"] || "unknown"}`
