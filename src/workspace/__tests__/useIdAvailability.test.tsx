@@ -75,13 +75,21 @@ describe("advisory ID availability", () => {
     expect(result.current.message).toBeNull();
   });
 
-  it("surfaces failures and lets the user retry without changing metadata", async () => {
-    mocks.check.mockRejectedValueOnce(new Error("network unavailable"));
-    const { result } = setup();
-    await waitFor(() => expect(result.current.message).toContain("network unavailable"));
-    act(() => result.current.retry());
-    await waitFor(() => expect(mocks.check).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(result.current.message).toBeNull());
+  it("logs check failures without showing a warning or changing the draft", async () => {
+    const error = new Error("network unavailable");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks.check.mockRejectedValueOnce(error);
+      const { result, store } = setup();
+      const original = store.get(workspaceAtom);
+      await waitFor(() =>
+        expect(log).toHaveBeenCalledWith("Could not check ID availability", error),
+      );
+      expect(result.current.message).toBeNull();
+      expect(store.get(workspaceAtom)).toBe(original);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("warns about case-insensitive duplicates within guest drafts without an RPC", async () => {

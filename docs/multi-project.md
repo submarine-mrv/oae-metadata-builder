@@ -43,14 +43,14 @@ Nothing is fetched by slug. Every project the user can open is already in the wo
 
 - `ProjectRoute`, the `/projects/$projectId` layout, matches only the internal ID. It makes the project active, then renders the page, so a page never shows the previously active project. `ExperimentRoute` and `DatasetRoute` select their record the same way.
 - Project and experiment ID fields check availability against the catalog when loaded and after editing. Conflicts are advisory: the full draft saves unchanged. Project and experiment IDs share one case-insensitive namespace, including within a publication. Publication always checks again atomically; availability checks do not reserve names. Retained unpublished catalog rows still claim their IDs until renamed or deleted.
-- No match shows `NotFoundPage`: "Project ID "X" can't be found", or the experiment or dataset equivalent with a link back to the project. It doesn't say whether a project exists that you can't open. Unknown paths get the generic "Page not found".
+- No match shows `NotFoundPage`: a project may not exist or you may not have access to it. Missing experiments and datasets get a link back to the project. Unknown paths get the generic "Page not found".
 - Guests with auth enabled also get Sign in, which returns to the link.
 
 Code navigates with `useEntityNavigate` (`src/workspace/useEntityNavigate.ts`), which builds the slug URL from the store when called, so it can follow an action in the same handler. `useCurrentEntityPage` reports which project page is showing, for the tabs.
 
 The pre-slug paths `/overview`, `/project`, `/experiment` and `/dataset` still work: `ActivePageRedirect` replaces them with the active project's URL, and `/overview` stays the welcome screen while the workspace is empty.
 
-On a cloud project page, **Share this project** beside the cloud icon opens the Share dialog. Its **Copy link** action uses the current page's stable URL (`useCopyLink`). Guest projects live in one browser, so guests don't get sharing controls.
+On a cloud project's Overview, **Share** (for owners) or **People** (for other members) opens the sharing dialog. **Copy link** copies the stable project Overview URL (`useCopyLink`). For an experiment or dataset, copy its URL from the address bar. Guest projects live in one browser, so guests don't get sharing controls.
 
 ## Header and /projects
 

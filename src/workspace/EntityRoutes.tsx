@@ -45,7 +45,7 @@ export function ProjectRoute() {
     }
   });
 
-  if (resolution.kind === "not-found") return <NotFoundPage entity="Project" id={slug} />;
+  if (resolution.kind === "not-found") return <NotFoundPage entity="Project" />;
   if (project?.id !== activeId) return null;
   return <Outlet />;
 }
@@ -80,7 +80,7 @@ function EntityRoute<T extends { id: string; name: string }>({
   });
 
   if (resolution.kind === "not-found") {
-    return <NotFoundPage entity={entity} id={slug} projectSlug={params.projectId} />;
+    return <NotFoundPage entity={entity} projectSlug={params.projectId} />;
   }
   if (found?.id !== selected) return null;
   return <>{children}</>;

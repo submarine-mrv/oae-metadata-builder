@@ -11,7 +11,6 @@ import OverviewPage from "../OverviewPage";
 
 const mocks = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
-  entityPage: "overview" as "overview" | "metadata",
   copy: vi.fn(),
   navigate: vi.fn(),
   members: {
@@ -31,7 +30,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("@/workspace/useEntityNavigate", () => ({
-  useCurrentEntityPage: () => mocks.entityPage,
+  useCurrentEntityPage: () => "overview",
   useEntityNavigate: () => mocks.navigate,
 }));
 vi.mock("@/workspace/useCopyLink", () => ({ useCopyLink: () => mocks.copy }));
@@ -80,7 +79,6 @@ describe("sharing visibility", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.user = null;
-    mocks.entityPage = "overview";
     mocks.members.list.mockResolvedValue([{ email: "owner@example.test", role: "owner" }]);
   });
 
@@ -91,25 +89,19 @@ describe("sharing visibility", () => {
     expect(screen.queryByRole("button", { name: "Share this project" })).not.toBeInTheDocument();
   });
 
-  it("lets a signed-in owner copy links and closes sharing on sign-out", async () => {
+  it("keeps sharing and copy link in the Overview, not the header", async () => {
     mocks.user = { id: "owner", email: "owner@example.test" };
-    mocks.entityPage = "metadata";
     const { element, projectId, rerender } = renderPage("owner");
 
-    const menu = screen.getByRole("button", { name: "Menu" });
-    fireEvent.click(menu);
-    expect(await screen.findByText("How-to Guide")).toBeInTheDocument();
-    expect(screen.queryByText("Copy link to this page")).toBeNull();
-    fireEvent.click(menu);
-
-    fireEvent.click(screen.getByRole("button", { name: "Share this project" }));
+    expect(screen.queryByRole("button", { name: "Share this project" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(await screen.findByRole("dialog", { name: "Share project" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(mocks.copy).toHaveBeenCalledWith("metadata", projectId);
+    expect(mocks.copy).toHaveBeenCalledWith("overview", projectId);
 
     mocks.user = null;
     rerender(element());
-    expect(screen.queryByRole("button", { name: "Share this project" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Share project" })).not.toBeInTheDocument();
   });
 
@@ -120,7 +112,7 @@ describe("sharing visibility", () => {
     mocks.user = { id: "member", email: "member@example.test" };
     const { projectId } = renderPage(role);
 
-    fireEvent.click(screen.getByRole("button", { name: "Share this project" }));
+    fireEvent.click(screen.getByRole("button", { name: "People" }));
     expect(
       await screen.findByRole("dialog", { name: "People on this project" }),
     ).toBeInTheDocument();
@@ -136,14 +128,14 @@ describe("sharing visibility", () => {
     renderPage(null, cloud);
 
     expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Share this project" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "People" })).not.toBeInTheDocument();
   });
 
   it("offers sharing once a new project is saved to the cloud", async () => {
     mocks.user = { id: "owner", email: "owner@example.test" };
     const { projectId, store } = renderPage(null, true);
 
-    expect(screen.queryByRole("button", { name: "Share this project" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
     act(() => {
       store.set(projectAccessAtom, {
         [projectId]: {
@@ -155,19 +147,27 @@ describe("sharing visibility", () => {
       });
     });
 
-    expect(screen.getByRole("button", { name: "Share this project" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Share" })).toBeVisible();
   });
+});
 
+describe("not-found routes", () => {
   it.each([
-    [
-      "an unknown experiment",
-      () => <NotFoundPage entity="Experiment" id="GONE" projectSlug="KIEL" />,
-    ],
-  ] as const)("does not offer a stale active-project link on %s", async (_, page) => {
+    ["Project", "This project doesn't exist, or you don't have access to it."],
+    ["Experiment", "This experiment doesn't exist in this project."],
+    ["Dataset", "This dataset doesn't exist in this project."],
+    [undefined, "There is no page at this address."],
+  ] as const)("describes a missing %s without implying that renaming broke the link", (entity, copy) => {
     mocks.user = { id: "owner", email: "owner@example.test" };
-    renderPage("owner", true, page());
+    renderPage("owner", true, <NotFoundPage entity={entity} projectSlug="KIEL" />);
 
-    expect(screen.queryByRole("button", { name: "Share this project" })).not.toBeInTheDocument();
+    expect(screen.getByText(copy)).toBeVisible();
+    if (entity === "Experiment" || entity === "Dataset") {
+      fireEvent.click(screen.getByRole("button", { name: "Back to project" }));
+      expect(mocks.navigate).toHaveBeenLastCalledWith({
+        to: "/projects/$projectId",
+        params: { projectId: "KIEL" },
+      });
+    }
   });
 });

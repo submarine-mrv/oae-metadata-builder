@@ -40,7 +40,8 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - Draft saves accept duplicate project and experiment metadata IDs unchanged.
   `check_metadata_builder_id_availability` checks catalog availability when an
   ID field loads or loses focus, not on every keystroke. A field advisory explains
-  conflicts or check failures without blocking edits or sync, and offers Recheck ID.
+  conflicts without blocking edits or sync and offers Recheck ID for those warnings.
+  Request failures are logged to the browser console, not shown in the form.
   At publication, the database enforces one case-insensitive namespace for project and experiment IDs.
   Drafts do not reserve names, so an available ID may be claimed before publication.
 - Experiment and dataset IDs are UUIDs. Older drafts, such as guest projects in

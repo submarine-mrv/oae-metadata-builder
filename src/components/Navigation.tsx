@@ -8,7 +8,6 @@ import {
   SegmentedControl,
   Switch,
   Text,
-  Tooltip,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import {
@@ -18,12 +17,10 @@ import {
   IconHelp,
   IconInfoCircle,
   IconLogout,
-  IconShare,
   IconUser,
 } from "@tabler/icons-react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
-import { useState } from "react";
 import { authEnabled } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import DownloadModal from "@/components/DownloadModal";
@@ -31,7 +28,6 @@ import ImportFlow from "@/components/ImportFlow";
 import ProjectSwitcher from "@/components/ProjectSwitcher";
 import { useDownloadModal } from "@/hooks/useDownloadModal";
 import { useImportFlow } from "@/hooks/useImportFlow";
-import ShareProjectModal from "@/pages/overview/ShareProjectModal";
 import { toggleJsonPreviewAtom } from "@/state/actions";
 import {
   activeProjectIdAtom,
@@ -42,9 +38,8 @@ import {
 import { trackEvent } from "@/utils/analytics";
 import type { EntityPage } from "@/workspace/slugs";
 import { ProjectSyncIndicator } from "@/workspace/sync";
-import { projectSyncActionsAtom, projectSyncStatusAtom } from "@/workspace/syncState";
+import { projectSyncStatusAtom } from "@/workspace/syncState";
 import { useCurrentEntityPage, useEntityNavigate } from "@/workspace/useEntityNavigate";
-import { useActiveProjectAccess } from "@/workspace/useProjectAccess";
 
 const TABS = [
   { value: "overview", label: "Overview" },
@@ -53,20 +48,15 @@ const TABS = [
   { value: "dataset", label: "Datasets" },
 ];
 
-export default function Navigation({ hideShare = false }: { hideShare?: boolean }) {
+export default function Navigation() {
   const { client, user } = useAuth();
   const showJsonPreview = useAtomValue(showJsonPreviewAtom);
   const toggleJsonPreview = useSetAtom(toggleJsonPreviewAtom);
   const hasProjects = useAtomValue(projectCountAtom) > 0;
-  const projectId = useAtomValue(activeProjectIdAtom);
-  const hasActiveProject = projectId !== null;
-  const [sharingProjectId, setSharingProjectId] = useState<string | null>(null);
+  const hasActiveProject = useAtomValue(activeProjectIdAtom) !== null;
   const store = useStore();
   const navigate = useNavigate();
   const goTo = useEntityNavigate();
-  // Only projects saved to the cloud can be opened in another browser.
-  const cloud = useAtomValue(projectSyncActionsAtom) !== null;
-  const access = useActiveProjectAccess();
   const importFlow = useImportFlow();
 
   const { showModal, sections, openModal, closeModal, handleDownload, handleSectionToggle } =
@@ -83,7 +73,6 @@ export default function Navigation({ hideShare = false }: { hideShare?: boolean 
 
   const pathname = useLocation({ select: (s) => s.pathname });
   const entityPage = useCurrentEntityPage();
-  const canShare = !hideShare && user && cloud && access && entityPage && projectId;
   const currentTab =
     pathname === "/how-to" ? "how-to" : entityPage === "metadata" ? "project" : (entityPage ?? "");
 
@@ -165,21 +154,6 @@ export default function Navigation({ hideShare = false }: { hideShare?: boolean 
           {/* Actions - right aligned. Pinned to the last column so an absent tab row can't pull them in. */}
           <Group gap="xs" justify="flex-end" style={{ gridColumn: isCompact ? 2 : 3 }}>
             <ProjectSyncIndicator />
-            {canShare && (
-              <Tooltip
-                label="Share this project"
-                events={{ hover: true, focus: true, touch: false }}
-              >
-                <ActionIcon
-                  variant="subtle"
-                  size="lg"
-                  aria-label="Share this project"
-                  onClick={() => setSharingProjectId(projectId)}
-                >
-                  <IconShare size={20} />
-                </ActionIcon>
-              </Tooltip>
-            )}
             {/* Import/Export buttons visible on desktop only */}
             {!isMobile && (
               <>
@@ -324,15 +298,6 @@ export default function Navigation({ hideShare = false }: { hideShare?: boolean 
       />
 
       <ImportFlow flow={importFlow} />
-      {canShare && sharingProjectId === projectId && (
-        <ShareProjectModal
-          projectId={projectId}
-          isOwner={access.role === "owner"}
-          copyPage={entityPage}
-          onClose={() => setSharingProjectId(null)}
-          onLeft={() => void navigate({ to: "/projects" })}
-        />
-      )}
     </>
   );
 }

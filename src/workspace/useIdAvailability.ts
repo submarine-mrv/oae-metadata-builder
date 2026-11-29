@@ -64,12 +64,7 @@ export function useIdAvailability(
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setResult({
-            key,
-            message: `${
-              error instanceof Error ? error.message : "Could not check ID availability."
-            } Availability will be checked again when publishing.`,
-          });
+          console.error("Could not check ID availability", error);
         }
       });
     return () => {

@@ -10,8 +10,6 @@ export type NotFoundEntity = "Project" | "Experiment" | "Dataset";
 type NotFoundPageProps = {
   /** Omitted for a URL that matches no page. */
   entity?: NotFoundEntity;
-  /** The ID from the URL, shown as typed. */
-  id?: string;
   /** The project's slug, for a link back when an experiment or dataset is missing. */
   projectSlug?: string;
 };
@@ -20,7 +18,7 @@ type NotFoundPageProps = {
  * Doesn't say whether a project exists but is private: inaccessible projects never load,
  * so they look the same as deleted ones.
  */
-export default function NotFoundPage({ entity, id, projectSlug }: NotFoundPageProps) {
+export default function NotFoundPage({ entity, projectSlug }: NotFoundPageProps) {
   const navigate = useNavigate();
   const href = useLocation({ select: (location) => location.href });
   const { user } = useAuth();
@@ -29,11 +27,11 @@ export default function NotFoundPage({ entity, id, projectSlug }: NotFoundPagePr
   const description = !entity
     ? "There is no page at this address."
     : entity === "Project"
-      ? `Project ID "${id}" can't be found. It may have been renamed or deleted, or you may not have access to it.`
-      : `${entity} ID "${id}" can't be found in this project. It may have been renamed or deleted.`;
+      ? "This project doesn't exist, or you don't have access to it."
+      : `This ${entity.toLowerCase()} doesn't exist in this project.`;
 
   return (
-    <AppLayout hideShare>
+    <AppLayout>
       <Container size="md" py="xl">
         <Stack align="center" gap="md" py="xl">
           <Title order={2}>{title}</Title>
