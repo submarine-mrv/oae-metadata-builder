@@ -3752,6 +3752,11 @@
           "title": "Experiment Lead(s)",
           "type": "array"
         },
+        "experiment_type_custom": {
+          "description": "A short label or description of the experiment type, for experiments whose `experiment_types` include \"other\".",
+          "title": "mCDR Experiment Type (Custom)",
+          "type": "string"
+        },
         "experiment_types": {
           "description": "The type(s) of mCDR experiment conducted. See Controlled Vocabularies section for definitions.",
           "items": {
@@ -4509,6 +4514,11 @@
           "title": "Experiment Lead(s)",
           "type": "array"
         },
+        "experiment_type_custom": {
+          "description": "A short label or description of the experiment type, for experiments whose `experiment_types` include \"other\".",
+          "title": "mCDR Experiment Type (Custom)",
+          "type": "string"
+        },
         "experiment_types": {
           "description": "The type(s) of mCDR experiment conducted. See Controlled Vocabularies section for definitions.",
           "items": {
@@ -4770,6 +4780,11 @@
           },
           "title": "Experiment Lead(s)",
           "type": "array"
+        },
+        "experiment_type_custom": {
+          "description": "A short label or description of the experiment type, for experiments whose `experiment_types` include \"other\".",
+          "title": "mCDR Experiment Type (Custom)",
+          "type": "string"
         },
         "experiment_types": {
           "description": "The type(s) of mCDR experiment conducted. See Controlled Vocabularies section for definitions.",
@@ -5070,6 +5085,11 @@
           "title": "Experiment Lead(s)",
           "type": "array"
         },
+        "experiment_type_custom": {
+          "description": "A short label or description of the experiment type, for experiments whose `experiment_types` include \"other\".",
+          "title": "mCDR Experiment Type (Custom)",
+          "type": "string"
+        },
         "experiment_types": {
           "description": "The type(s) of mCDR experiment conducted. See Controlled Vocabularies section for definitions.",
           "items": {
@@ -5310,6 +5330,11 @@
           },
           "title": "Experiment Lead(s)",
           "type": "array"
+        },
+        "experiment_type_custom": {
+          "description": "A short label or description of the experiment type, for experiments whose `experiment_types` include \"other\".",
+          "title": "mCDR Experiment Type (Custom)",
+          "type": "string"
         },
         "experiment_types": {
           "description": "The type(s) of mCDR experiment conducted. See Controlled Vocabularies section for definitions.",
@@ -7854,6 +7879,11 @@
           "title": "Experiment Lead(s)",
           "type": "array"
         },
+        "experiment_type_custom": {
+          "description": "A short label or description of the experiment type, for experiments whose `experiment_types` include \"other\".",
+          "title": "mCDR Experiment Type (Custom)",
+          "type": "string"
+        },
         "experiment_types": {
           "description": "The type(s) of mCDR experiment conducted. See Controlled Vocabularies section for definitions.",
           "items": {
@@ -8153,5 +8183,5 @@
   ],
   "title": "OAE Data Protocol - Technical Documentation",
   "type": "object",
-  "version": "0.7.0+dev.5783c05b"
+  "version": "0.7.0+dev.f4243ddc"
 }

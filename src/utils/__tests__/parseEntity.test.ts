@@ -80,6 +80,20 @@ describe("parseExperiment", () => {
     expect(kept.alkalinity_feedstock_custom).toBe("still here");
   });
 
+  it('keeps the custom experiment type only while "other" is selected', () => {
+    const kept = parseExperiment({
+      experiment_types: ["baseline", "other"],
+      experiment_type_custom: "Stakeholder survey",
+    });
+    expect(kept.experiment_type_custom).toBe("Stakeholder survey");
+
+    const dropped = parseExperiment({
+      experiment_types: ["baseline"],
+      experiment_type_custom: "orphaned",
+    });
+    expect(dropped.experiment_type_custom).toBeUndefined();
+  });
+
   it("is a no-op on already-valid drafts apart from cleanup", () => {
     const parsed = parseExperiment({
       experiment_id: "exp-2",
