@@ -19,7 +19,7 @@ const baseDataset = {
   dataset_type: "cast",
   data_product_type: "raw_sensor_data",
   platform_info: {
-    platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+    platform_type: "aeroplane",
   },
   data_submitter: {
     name: "U",
