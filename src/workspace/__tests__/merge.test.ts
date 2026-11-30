@@ -144,6 +144,70 @@ describe("project import reconciliation", () => {
       expect(merged.state.datasets[0].formData.experiment_id).toBe("E2");
     });
 
+    it("asks about source IDs only and propagates the chosen values to children", () => {
+      const withIds = (projectId: string, experimentId: string): ProjectRecord => {
+        const record = edit(
+          { experiment_id: experimentId, project_id: projectId },
+          {
+            experiment_id: experimentId,
+            project_id: projectId,
+          },
+        );
+        record.state.projectData = { project_id: projectId };
+        record.state.datasets[0].linking = { linkedExperimentInternalId: "1" };
+        return record;
+      };
+      const original = withIds("P", "E");
+      const local = withIds("P-local", "E-local");
+      const remote = withIds("P-cloud", "E-cloud");
+      const conflicts = collectProjectConflicts(local, remote, original);
+      expect(conflicts.map(({ kind, label }) => [kind, label])).toEqual([
+        ["project", "Project ID"],
+        ["experiment", "Experiment ID"],
+      ]);
+      const merged = reconcileProjectRecord(local, remote, original, ({ kind }) =>
+        kind === "project" ? "remote" : "local",
+      );
+      expect(merged.state.experiments[0].formData.project_id).toBe("P-cloud");
+      expect(merged.state.datasets[0].formData).toMatchObject({
+        project_id: "P-cloud",
+        experiment_id: "E-local",
+      });
+    });
+
+    it("preserves conflict choices for an unlinked dataset's independent experiment ID", () => {
+      const original = edit({}, { experiment_id: "BASE" });
+      const local = edit({}, { experiment_id: "LOCAL" });
+      const remote = edit({}, { experiment_id: "REMOTE" });
+      expect(collectProjectConflicts(local, remote, original)).toMatchObject([
+        { kind: "dataset", remote: { value: "REMOTE" } },
+      ]);
+      expect(
+        reconcileProjectRecord(local, remote, original, "remote").state.datasets[0].formData,
+      ).toMatchObject({ experiment_id: "REMOTE" });
+    });
+
+    it("asks once per entity rename and keeps record and form names in sync", () => {
+      const renamed = (suffix: string) => {
+        const record = edit({ name: `E-${suffix}` }, { name: `D-${suffix}` });
+        record.state.experiments[0].name = `E-${suffix}`;
+        record.state.datasets[0].name = `D-${suffix}`;
+        return record;
+      };
+      const local = renamed("local");
+      const remote = renamed("cloud");
+      const conflicts = collectProjectConflicts(local, remote, base);
+      expect(conflicts.map(({ kind }) => kind)).toEqual(["experiment", "dataset"]);
+      const { state } = reconcileProjectRecord(local, remote, base, ({ kind }) =>
+        kind === "experiment" ? "local" : "remote",
+      );
+      expect(state.experiments[0]).toMatchObject({
+        name: "E-local",
+        formData: { name: "E-local" },
+      });
+      expect(state.datasets[0]).toMatchObject({ name: "D-cloud", formData: { name: "D-cloud" } });
+    });
+
     it("conflicts when both sides change the same field", () => {
       expect(() =>
         reconcileProjectRecord(

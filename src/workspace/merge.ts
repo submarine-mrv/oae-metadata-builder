@@ -2,7 +2,6 @@ import type { DatasetRecord, ExperimentRecord } from "@/types/forms";
 import { applyImport, type ImportSelection } from "@/utils/applyImport";
 import { fieldLabel } from "@/utils/fieldLabels";
 import { propagateExperimentIdToDatasets, propagateProjectId } from "@/utils/idPropagation";
-import type { DiffSide } from "@/utils/jsonDiff";
 import type { ProjectRecord, ProjectState } from "./types";
 
 function canonicalize(value: unknown): unknown {
@@ -112,7 +111,7 @@ export function mergeProjectRecord(target: ProjectRecord, incoming: ProjectRecor
 export type ConflictPreference = "local" | "remote";
 
 /** One side's value; a missing property is distinct from `null`. */
-export type ConflictValue = DiffSide;
+export type ConflictValue = { present: false } | { present: true; value: unknown };
 
 /** Something both sides changed differently, settled by choosing one side's whole value. */
 export interface SyncConflict {
@@ -249,8 +248,6 @@ function reconcileEntities<T extends ExperimentRecord | DatasetRecord>(
   resolver?: ConflictResolver,
 ): T[] {
   let target = [...local];
-  const content = ({ createdAt: _, updatedAt: __, ...data }: T) => data;
-  const details = ({ createdAt: _, updatedAt: __, formData: ___, ...data }: T) => data;
   for (const original of base) {
     const a = local.find((entity) => entity.id === original.id);
     const b = remote.find((entity) => entity.id === original.id);
@@ -259,16 +256,25 @@ function reconcileEntities<T extends ExperimentRecord | DatasetRecord>(
       target = target.filter((entity) => entity.id !== original.id);
       continue;
     }
+    const linkedId = (entity: T) =>
+      "linking" in entity ? entity.linking?.linkedExperimentInternalId : undefined;
+    const linked = [a, b, original].some((entity) => linkedId(entity) != null);
+    const hasFormName = [a, b, original].some((entity) => Boolean(entity.formData.name));
+    const formFields = ({ formData }: T) => {
+      const { project_id: _, ...fields } = formData;
+      if (kind === "dataset" && linked) delete fields.experiment_id;
+      return fields;
+    };
+    const details = ({ createdAt: _, updatedAt: __, formData: ___, name, ...data }: T) =>
+      hasFormName ? data : { ...data, name };
+    const content = (entity: T) => ({ ...details(entity), formData: formFields(entity) });
     const localChanged = !equalData(content(a), content(original));
     const remoteChanged = !equalData(content(b), content(original));
     if (localChanged && remoteChanged && !equalData(content(a), content(b))) {
       // Other fields depend on the type, so a type change can't merge with other edits.
       const typeKey = kind === "experiment" ? "experiment_types" : "dataset_type";
-      const formData = (entity: T) => entity.formData as Record<string, unknown>;
-      if (
-        !equalData(formData(a)[typeKey], formData(original)[typeKey]) ||
-        !equalData(formData(b)[typeKey], formData(original)[typeKey])
-      ) {
+      const getType = (entity: T) => (entity.formData as Record<string, unknown>)[typeKey];
+      if (!equalData(getType(a), getType(original)) || !equalData(getType(b), getType(original))) {
         const entry = entityConflict(
           kind,
           a,
@@ -287,18 +293,29 @@ function reconcileEntities<T extends ExperimentRecord | DatasetRecord>(
         label: (key) => fieldLabel(kind, key),
         message: (key) => `"${fieldLabel(kind, key)}" in ${kind} "${original.name}"`,
       });
+      const formData = mergeFields(
+        formFields(a),
+        formFields(b),
+        formFields(original),
+        context("formData"),
+        resolver,
+      );
       const merged = {
         ...a,
         ...mergeFields(details(a), details(b), details(original), context("record"), resolver),
-        formData: mergeFields(
-          a.formData,
-          b.formData,
-          original.formData,
-          context("formData"),
-          resolver,
-        ),
+        ...(hasFormName
+          ? { name: formData.name || (formData.name === a.formData.name ? a.name : b.name) }
+          : {}),
+        formData,
         updatedAt: Math.max(a.updatedAt, b.updatedAt),
       } as T;
+      if (kind === "dataset" && linked) {
+        // The chosen link owns this copy. Keep its saved ID if the experiment no longer exists.
+        const source = linkedId(merged) === linkedId(a) ? a : b;
+        if (source.formData.experiment_id !== undefined) {
+          merged.formData.experiment_id = source.formData.experiment_id;
+        }
+      }
       target = target.map((entity) => (entity.id === original.id ? merged : entity));
     } else if (remoteChanged && !localChanged) {
       target = target.map((entity) => (entity.id === original.id ? b : entity));
