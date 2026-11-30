@@ -36,8 +36,10 @@ import {
   showJsonPreviewAtom,
 } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
+import type { EntityPage } from "@/workspace/slugs";
 import { ProjectSyncIndicator } from "@/workspace/sync";
 import { projectSyncStatusAtom } from "@/workspace/syncState";
+import { useCurrentEntityPage, useEntityNavigate } from "@/workspace/useEntityNavigate";
 
 const TABS = [
   { value: "overview", label: "Overview" },
@@ -54,6 +56,7 @@ export default function Navigation() {
   const hasActiveProject = useAtomValue(activeProjectIdAtom) !== null;
   const store = useStore();
   const navigate = useNavigate();
+  const goTo = useEntityNavigate();
   const importFlow = useImportFlow();
 
   const { showModal, sections, openModal, closeModal, handleDownload, handleSectionToggle } =
@@ -64,25 +67,14 @@ export default function Navigation() {
     });
 
   const handleNavigation = (value: string) => {
-    const paths = {
-      overview: "/overview",
-      project: "/project",
-      experiment: "/experiment",
-      dataset: "/dataset",
-      "how-to": "/how-to",
-    } as const;
-    navigate({ to: paths[value as keyof typeof paths] });
+    if (value === "how-to") navigate({ to: "/how-to" });
+    else goTo(value === "project" ? "metadata" : (value as EntityPage));
   };
 
   const pathname = useLocation({ select: (s) => s.pathname });
-  const pathToTab: Record<string, string> = {
-    "/overview": "overview",
-    "/project": "project",
-    "/experiment": "experiment",
-    "/dataset": "dataset",
-    "/how-to": "how-to",
-  };
-  const currentTab = pathToTab[pathname] ?? "";
+  const entityPage = useCurrentEntityPage();
+  const currentTab =
+    pathname === "/how-to" ? "how-to" : entityPage === "metadata" ? "project" : (entityPage ?? "");
 
   const isMobile = useMediaQuery("(max-width: 768px)", undefined, {
     getInitialValueInEffect: false,
