@@ -75,8 +75,8 @@ that fetches the latest cloud copy of the affected project only. For multiple
 conflicts, desktop shows a field navigator with checkmarks for completed
 choices. Experiments and datasets are grouped by their internal IDs so
 records with the same name stay separate. Mobile shows one field at a time.
-The footer groups navigation, Cancel and Apply; Apply is unavailable until
-every conflict has a choice. Simple values are shown side by side. Objects
+The footer groups the `<` / `>` field arrows, Cancel and Apply; Apply is
+unavailable until every conflict has a choice. Simple values are shown side by side. Objects
 and arrays show a formatted JSON diff scoped to the conflicting field, with
 array entries matched by content. There is no separate JSON mode or
 variable-specific viewer.

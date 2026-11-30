@@ -1,7 +1,18 @@
-import { Alert, Button, Group, Loader, Modal, Paper, Radio, Stack, Text } from "@mantine/core";
+import {
+  ActionIcon,
+  Alert,
+  Button,
+  Group,
+  Loader,
+  Modal,
+  Paper,
+  Radio,
+  Stack,
+  Text,
+} from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconCheck } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { JsonDiffViewer } from "@/components/JsonDiffViewer";
@@ -459,28 +470,26 @@ export default function ProjectConflictResolution({
             <Group gap={isMobile ? 4 : "xs"} wrap="nowrap" className="ml-auto">
               {fields.length > 1 && (
                 <>
-                  {isMobile && (
-                    <Button
-                      size="compact-sm"
-                      variant="subtle"
-                      disabled={busy || activeIndex === 0}
-                      onClick={() => moveTo(-1)}
-                      aria-label="Previous field"
-                      className="min-h-9"
-                    >
-                      Back
-                    </Button>
-                  )}
-                  <Button
-                    size={isMobile ? "compact-sm" : "sm"}
+                  <ActionIcon
+                    type="button"
+                    size={36}
+                    variant="subtle"
+                    disabled={busy || activeIndex === 0}
+                    onClick={() => moveTo(-1)}
+                    aria-label="Previous field"
+                  >
+                    <IconChevronLeft size={18} aria-hidden="true" />
+                  </ActionIcon>
+                  <ActionIcon
+                    type="button"
+                    size={36}
                     variant="subtle"
                     disabled={busy || activeIndex === fields.length - 1}
                     onClick={() => moveTo(1)}
                     aria-label="Next field"
-                    className="min-h-9"
                   >
-                    {isMobile ? "Next" : "Next field"}
-                  </Button>
+                    <IconChevronRight size={18} aria-hidden="true" />
+                  </ActionIcon>
                 </>
               )}
               <Button

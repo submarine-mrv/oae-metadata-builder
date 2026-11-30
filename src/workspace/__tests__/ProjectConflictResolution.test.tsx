@@ -147,16 +147,25 @@ describe("project conflict resolution", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("groups fields, steps with Next field and applies bulk choices from the header", async () => {
+  it("steps in both directions with footer icons and applies bulk choices from the header", async () => {
     setup();
     await screen.findAllByText("0 of 2 chosen");
     const nav = screen.getByRole("navigation", { name: "Conflicting fields" });
     expect(within(nav).getByText('Dataset "Samples"')).toBeVisible();
     expect(footer().getByRole("button", { name: "Cancel" })).toBeVisible();
     expect(footer().getByRole("button", { name: "Apply choices" })).toBeVisible();
+    const previous = footer().getByRole("button", { name: "Previous field" });
+    const next = footer().getByRole("button", { name: "Next field" });
+    expect(previous).toBeDisabled();
+    expect(previous).toHaveTextContent(/^$/);
+    expect(next).toHaveTextContent(/^$/);
     fireEvent.click(footer().getByRole("button", { name: "Next field" }));
     expect(card('Dataset "Samples": Variables')).toBeVisible();
     expect(screen.getByRole("button", { name: "Next field" })).toBeDisabled();
+    fireEvent.click(previous);
+    expect(card("Project: Project Name")).toBeVisible();
+    expect(previous).toBeDisabled();
+    expect(next).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Cloud for all" }));
     expect(screen.getAllByText("2 of 2 chosen")[0]).toBeVisible();
     expect(apply()).toBeEnabled();
@@ -230,6 +239,8 @@ describe("project conflict resolution", () => {
     const { actions, onClose } = setup([nameConflict]);
     await screen.findByText("0 of 1 chosen");
     expect(screen.queryByRole("navigation", { name: "Conflicting fields" })).toBeNull();
+    expect(footer().queryByRole("button", { name: "Previous field" })).toBeNull();
+    expect(footer().queryByRole("button", { name: "Next field" })).toBeNull();
     choose("Project: Project Name", "Use Cloud version");
     actions.resolveProjectConflict.mockRejectedValueOnce(new Error("offline"));
     fireEvent.click(apply());
