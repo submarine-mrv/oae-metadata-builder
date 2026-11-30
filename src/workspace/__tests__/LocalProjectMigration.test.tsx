@@ -20,8 +20,8 @@ describe("local project consent", () => {
     const store = createStore();
     store.set(projectSyncActionsAtom, {
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
+      previewProjectConflict: vi.fn(),
+      resolveProjectConflict: vi.fn(),
       flush: vi.fn(),
       remove: vi.fn(),
       stop: vi.fn(),

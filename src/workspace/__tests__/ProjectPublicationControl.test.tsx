@@ -58,8 +58,8 @@ function setup(
   store.set(projectSyncActionsAtom, {
     flush,
     refresh: vi.fn(),
-    keepProjectChanges: vi.fn(),
-    discardProjectChanges: vi.fn(),
+    previewProjectConflict: vi.fn(),
+    resolveProjectConflict: vi.fn(),
     stop: vi.fn(),
     migrateLocalProjects: vi.fn(),
     remove: vi.fn(),

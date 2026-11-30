@@ -7,18 +7,21 @@ import RemoteDeletionNotices, { remoteDeletionMessage } from "../sync/RemoteDele
 import { remoteDeletionsAtom } from "../syncState";
 import { emptyProjectState, newProjectRecord } from "../types";
 
-const router = vi.hoisted(() => ({ routeId: "/projects/$projectId/", navigate: vi.fn() }));
+const router = vi.hoisted(() => ({
+  params: { projectId: "p" } as { projectId: string; experimentId?: string; datasetId?: string },
+  navigate: vi.fn(),
+}));
 vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => router.navigate,
-  useMatches: ({ select }: { select: (matches: { routeId: string }[]) => unknown }) =>
-    select([{ routeId: "/projects/$projectId" }, { routeId: router.routeId }]),
+  useMatches: ({ select }: { select: (matches: { params: typeof router.params }[]) => unknown }) =>
+    select([{ params: router.params }]),
 }));
 
 describe("remote deletion notices", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    router.routeId = "/projects/$projectId/";
+    router.params = { projectId: "p" };
   });
 
   function setup() {
@@ -91,7 +94,6 @@ describe("remote deletion notices", () => {
   });
 
   it("stays on the project after a downgrade to viewer", () => {
-    router.routeId = "/projects/$projectId/metadata";
     const store = setup();
     act(() =>
       store.set(remoteDeletionsAtom, [
@@ -120,22 +122,23 @@ describe("remote deletion notices", () => {
     expect(store.get(remoteDeletionsAtom)).toEqual([]);
   });
 
-  it("leaves the page of the open experiment when it is deleted, and stays otherwise", () => {
-    router.routeId = "/projects/$projectId/experiments/$experimentId";
+  it.each([
+    ["experiment", "experimentId"],
+    ["dataset", "datasetId"],
+  ] as const)("returns to the project when the open %s is deleted, even after selection moves", (type, param) => {
+    router.params = { projectId: "p", [param]: "2" };
     const store = setup();
-    act(() => store.set(activeExperimentIdAtom, "2"));
-    act(() =>
-      store.set(remoteDeletionsAtom, [{ type: "experiment", name: "E1", projectId: "p", id: "1" }]),
-    );
+    act(() => store.set(activeExperimentIdAtom, "1"));
+    act(() => store.set(remoteDeletionsAtom, [{ type, name: "Other", projectId: "p", id: "1" }]));
     expect(router.navigate).not.toHaveBeenCalled();
-    act(() =>
-      store.set(remoteDeletionsAtom, [{ type: "experiment", name: "E2", projectId: "p", id: "2" }]),
-    );
-    expect(router.navigate).toHaveBeenCalledWith({ to: "/overview" });
+    act(() => store.set(remoteDeletionsAtom, [{ type, name: "Open", projectId: "p", id: "2" }]));
+    expect(router.navigate).toHaveBeenCalledWith({
+      to: "/projects/$projectId",
+      params: { projectId: "p" },
+    });
   });
 
   it("goes to All projects when the open project is deleted", () => {
-    router.routeId = "/projects/$projectId/metadata";
     const store = setup();
     act(() => store.set(remoteDeletionsAtom, [{ type: "project", name: "P", projectId: "p" }]));
     expect(router.navigate).toHaveBeenCalledWith({ to: "/projects" });

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   loadError: null as { message: string } | null,
   rpc: vi.fn(),
   list: vi.fn(),
+  eq: vi.fn(),
   invoke: vi.fn(),
 }));
 vi.mock("../client", () => ({
@@ -23,17 +24,29 @@ vi.mock("@supabase/supabase-js", () => ({
     mocks.options = options;
     return {
       functions: { invoke: mocks.invoke },
-      rpc: async (name: string, args: unknown) => {
-        await options.accessToken();
-        if (name !== "list_metadata_builder_projects") return mocks.rpc(name, args);
-        mocks.list(args);
-        return {
-          data: (mocks.rows as Record<string, unknown>[]).map((row) => ({
-            ...ownerAccess,
-            ...row,
-          })),
-          error: mocks.loadError,
+      rpc: (name: string, args: unknown) => {
+        if (name !== "list_metadata_builder_projects") {
+          return options.accessToken().then(() => mocks.rpc(name, args));
+        }
+        const read = async (projectId?: string) => {
+          await options.accessToken();
+          mocks.list(args);
+          return {
+            data: (mocks.rows as Record<string, unknown>[])
+              .filter((row) => projectId === undefined || row.project_id === projectId)
+              .map((row) => ({ ...ownerAccess, ...row })),
+            error: mocks.loadError,
+          };
         };
+        let projectId: string | undefined;
+        const query = Promise.resolve().then(() => read(projectId));
+        return Object.assign(query, {
+          eq: (column: string, value: string) => {
+            mocks.eq(column, value);
+            projectId = value;
+            return query;
+          },
+        });
       },
     };
   },
@@ -84,6 +97,17 @@ describe("owner-bound project Supabase client", () => {
       hash: "hash",
       access: { ...access, role: "viewer" },
     });
+  });
+
+  it("requests only the selected cloud project before loading its state", async () => {
+    mocks.rows.push({ project_id: "other", state: project, state_hash: "other-hash" });
+    const client = createProjectCloudClient("owner");
+
+    await expect(client.load(project.id)).resolves.toMatchObject([
+      { project: { id: project.id }, hash: "hash", access },
+    ]);
+    expect(mocks.eq).toHaveBeenCalledWith("project_id", project.id);
+    await expect(client.load("gone")).resolves.toEqual([]);
   });
 
   it("rejects rows with an unknown role", async () => {

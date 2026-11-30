@@ -71,11 +71,30 @@ Guests and the memory auth provider retain browser persistence. Enable with
 
 The login-only cloud icon beside Import shows pending, saved, or failed state.
 Hover for details. Only the failed state is clickable. A conflict opens a dialog
-with two choices, keep my changes or use newer changes. The choice applies only
-where both sides edited the same thing; every other edit from either side is
-kept. On a shared project,
-Overview shows who last edited it ("you" for your own edits). Other errors show the message, with Retry save unless the project has a
-newer format.
+that fetches the latest cloud copy of the affected project only. For multiple
+conflicts, desktop shows a field navigator with checkmarks for completed
+choices, with **Local for all** / **Cloud for all** at the top of it; on mobile
+they sit under the description. Experiments and datasets are grouped by their internal IDs so
+records with the same name stay separate. Mobile shows one field at a time.
+The footer groups the `<` / `>` field arrows, Cancel and Apply; Apply is
+unavailable until every conflict has a choice. Simple values are shown side by side. Objects
+and arrays show a formatted JSON diff scoped to the conflicting field, with
+array entries matched by content. There is no separate JSON mode or
+variable-specific viewer.
+
+A choice covers the whole top-level field. A type change, a clashing
+addition, or a project with no shared baseline is one whole-item choice.
+Inherited IDs follow the source project or experiment and do not require
+separate answers; a rename updates both the field and the record label.
+Experiment and dataset deletions win over edits and return the user to the
+project Overview if the deleted page was open. If a cloud project is no
+longer available, the dialog explains that choosing Cloud removes its local
+copy. Other edits from either side are kept. If the
+clashes change before Apply (an edit elsewhere or here), nothing is saved: the
+dialog refreshes, keeps choices whose values are unchanged, and asks for
+another look. On a shared project, Overview shows who last edited it ("you"
+for your own edits). Other errors show the message, with Retry save unless the
+project has a newer format.
 
 Tabs pick up changes made elsewhere by comparing hashes, loading projects only
 when one differs. Checks run on project switch, opening All projects, page

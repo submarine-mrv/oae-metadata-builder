@@ -21,8 +21,8 @@ describe("authenticated project save lifecycle", () => {
     adapter.deleteAccount.mockResolvedValue({});
     appStore.set(projectSyncActionsAtom, {
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
+      previewProjectConflict: vi.fn(),
+      resolveProjectConflict: vi.fn(),
       flush,
       stop,
       remove: vi.fn(),

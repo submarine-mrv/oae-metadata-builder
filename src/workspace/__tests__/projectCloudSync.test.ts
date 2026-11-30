@@ -2,6 +2,7 @@ import { createStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceAtom } from "@/state/atoms";
 import { SAVE_DEBOUNCE_MS } from "@/state/persistence";
+import type { ConflictPreference } from "../merge";
 import {
   type ProjectCloudClient,
   type ProjectSaveResult,
@@ -9,7 +10,13 @@ import {
   startProjectCloudSync,
 } from "../projectCloudSync";
 import { WORKSPACE_KEY } from "../storage";
-import { projectSyncStatusAtom, refreshPausesAtom, remoteDeletionsAtom } from "../syncState";
+import {
+  ProjectConflictChangedError,
+  type ProjectSyncActions,
+  projectSyncStatusAtom,
+  refreshPausesAtom,
+  remoteDeletionsAtom,
+} from "../syncState";
 import { emptyProjectState, newProjectRecord, type ProjectRecord } from "../types";
 import { addProject, deleteProject, switchProject, updateProject } from "../workspace";
 
@@ -31,7 +38,9 @@ function deferred<T>() {
 function clientWith(projects: ProjectRecord[] = []) {
   const rows = new Map(projects.map((record) => [record.id, { project: record, hash: record.id }]));
   const client: ProjectCloudClient = {
-    load: vi.fn(async () => [...rows.values()]),
+    load: vi.fn(async (id?: string) =>
+      [...rows.values()].filter((row) => id === undefined || row.project.id === id),
+    ),
     hashes: vi.fn(async () => new Map([...rows].map(([id, row]) => [id, { hash: row.hash }]))),
     save: vi.fn(async (record, hash, expected) => {
       const current = rows.get(record.id);
@@ -506,6 +515,12 @@ describe("project cloud synchronization", () => {
   });
 
   describe("conflict resolution", () => {
+    async function resolveAll(sync: ProjectSyncActions, preference: ConflictPreference) {
+      const reviewed = await sync.previewProjectConflict("one");
+      const choices = Object.fromEntries(reviewed.map(({ key }) => [key, preference]));
+      await sync.resolveProjectConflict("one", choices, reviewed);
+    }
+
     async function conflicted() {
       const context = await setup();
       context.rows.set("one", {
@@ -523,14 +538,14 @@ describe("project cloud synchronization", () => {
 
     it("keeps this tab's version over the other one", async () => {
       const { rows, store, sync } = await conflicted();
-      await sync.keepProjectChanges("one");
+      await resolveAll(sync, "local");
       expect(rows.get("one")?.project.state.projectData.name).toBe("local");
       expect(store.get(projectSyncStatusAtom).state).toBe("synced");
     });
 
     it("takes the other version and drops this tab's edits", async () => {
       const { store, sync } = await conflicted();
-      await sync.discardProjectChanges("one");
+      await resolveAll(sync, "remote");
       expect(store.get(workspaceAtom).projects[0].state.projectData.name).toBe("remote");
       expect(sync.hasPendingChanges()).toBe(false);
       expect(store.get(projectSyncStatusAtom).state).toBe("synced");
@@ -562,7 +577,7 @@ describe("project cloud synchronization", () => {
 
     it("keeps both sides' other edits when keeping this tab's value", async () => {
       const { rows, sync } = await conflictedWithOtherEdits();
-      await sync.keepProjectChanges("one");
+      await resolveAll(sync, "local");
       expect(rows.get("one")?.project.state.projectData).toMatchObject({
         name: "local",
         description: "theirs",
@@ -573,8 +588,8 @@ describe("project cloud synchronization", () => {
     it("settles the original clash when a choice fails and the other is picked", async () => {
       const { client, rows, store, sync } = await conflictedWithOtherEdits();
       vi.mocked(client.save).mockRejectedValueOnce(new Error("offline"));
-      await expect(sync.keepProjectChanges("one")).rejects.toThrow();
-      await sync.discardProjectChanges("one");
+      await expect(resolveAll(sync, "local")).rejects.toThrow();
+      await resolveAll(sync, "remote");
       const expected = { name: "remote", description: "theirs", purpose: "mine" };
       expect(store.get(workspaceAtom).projects[0].state.projectData).toMatchObject(expected);
       expect(rows.get("one")?.project.state.projectData).toMatchObject(expected);
@@ -588,13 +603,13 @@ describe("project cloud synchronization", () => {
         store.set(workspaceAtom, (workspace) => ({ ...workspace, projects: [next] }));
         throw new Error("offline");
       });
-      await expect(sync.keepProjectChanges("one")).rejects.toThrow();
+      await expect(resolveAll(sync, "local")).rejects.toThrow();
       expect(store.get(workspaceAtom).projects).toEqual([next]);
     });
 
     it("keeps both sides' other edits when taking the newer value", async () => {
       const { rows, store, sync } = await conflictedWithOtherEdits();
-      await sync.discardProjectChanges("one");
+      await resolveAll(sync, "remote");
       const expected = { name: "remote", description: "theirs", purpose: "mine" };
       expect(store.get(workspaceAtom).projects[0].state.projectData).toMatchObject(expected);
       expect(rows.get("one")?.project.state.projectData).toMatchObject(expected);
@@ -603,8 +618,8 @@ describe("project cloud synchronization", () => {
 
     it("stays unresolved when the project changes again while resolving", async () => {
       const { client, rows, sync } = await conflictedWithOtherEdits();
+      const reviewed = await sync.previewProjectConflict("one");
       vi.mocked(client.load).mockImplementationOnce(async () => {
-        const loaded = [...rows.values()];
         const latest = rows.get("one");
         if (!latest) throw new Error("missing row");
         rows.set("one", {
@@ -617,20 +632,150 @@ describe("project cloud synchronization", () => {
           },
           hash: "again",
         });
-        return loaded;
+        return [latest];
       });
-      await expect(sync.keepProjectChanges("one")).rejects.toThrow("Newer changes also edited");
+      const choices = Object.fromEntries(reviewed.map(({ key }) => [key, "local" as const]));
+      await expect(sync.resolveProjectConflict("one", choices, reviewed)).rejects.toThrow(
+        "Newer changes also edited",
+      );
       expect(rows.get("one")?.project.state.projectData.name).toBe("again");
     });
 
     it("records what taking the newer changes removed", async () => {
       const { rows, store, sync } = await conflicted();
       rows.delete("one");
-      await sync.discardProjectChanges("one");
+      await resolveAll(sync, "remote");
       expect(store.get(workspaceAtom).projects).toEqual([]);
       expect(store.get(remoteDeletionsAtom)).toEqual([
         { type: "project", name: "local", projectId: "one", unsavedEdits: true },
       ]);
+    });
+
+    it("keeps a cloud entity deletion while resolving an unrelated local edit", async () => {
+      const base = project();
+      const experiment = {
+        id: "experiment",
+        name: "Trial",
+        formData: { description: "original" },
+        createdAt: 1,
+        updatedAt: 1,
+      };
+      base.state.experiments = [experiment];
+      const { rows, store, sync } = await setup([base]);
+      rows.set(base.id, {
+        hash: "cloud",
+        project: {
+          ...base,
+          state: {
+            ...base.state,
+            projectData: { ...base.state.projectData, name: "Cloud name" },
+            experiments: [],
+          },
+        },
+      });
+      store.set(workspaceAtom, (workspace) =>
+        updateProject(workspace, base.id, {
+          ...base.state,
+          projectData: { ...base.state.projectData, name: "Local name" },
+          experiments: [{ ...experiment, formData: { description: "local edit" } }],
+        }),
+      );
+      await expect(sync.flush()).rejects.toThrow("Newer changes also edited");
+      const reviewed = await sync.previewProjectConflict(base.id);
+      expect(reviewed).toMatchObject([{ kind: "project" }]);
+      await sync.resolveProjectConflict(base.id, { [reviewed[0].key]: "local" }, reviewed);
+
+      expect(rows.get(base.id)?.project.state).toMatchObject({
+        projectData: { name: "Local name" },
+        experiments: [],
+      });
+      expect(store.get(remoteDeletionsAtom)).toMatchObject([
+        { id: experiment.id, projectId: base.id, type: "experiment", unsavedEdits: true },
+      ]);
+    });
+
+    async function twoClashes() {
+      const context = await setup();
+      context.rows.set("one", {
+        project: {
+          ...project(),
+          updatedAt: 500,
+          state: {
+            ...project().state,
+            projectData: {
+              project_id: "one",
+              name: "remote",
+              description: "theirs",
+              purpose: "added there",
+            },
+          },
+        },
+        hash: "remote",
+      });
+      const record = context.store.get(workspaceAtom).projects[0];
+      context.store.set(workspaceAtom, (workspace) =>
+        updateProject(workspace, "one", {
+          ...record.state,
+          projectData: { ...record.state.projectData, name: "local", description: "mine" },
+        }),
+      );
+      await expect(context.sync.flush()).rejects.toThrow("Newer changes also edited");
+      return context;
+    }
+
+    it("previews every clash with both values", async () => {
+      const { sync } = await twoClashes();
+      const conflicts = await sync.previewProjectConflict("one");
+      expect(conflicts.map(({ local, remote }) => [local, remote])).toEqual([
+        [
+          { present: true, value: "local" },
+          { present: true, value: "remote" },
+        ],
+        [
+          { present: true, value: "mine" },
+          { present: true, value: "theirs" },
+        ],
+      ]);
+    });
+
+    it("saves a different side for each clash and keeps the other edits", async () => {
+      const { client, rows, store, sync } = await twoClashes();
+      vi.mocked(client.load).mockClear();
+      const [name, description] = await sync.previewProjectConflict("one");
+      await sync.resolveProjectConflict(
+        "one",
+        { [name.key]: "local", [description.key]: "remote" },
+        [name, description],
+      );
+      const expected = { name: "local", description: "theirs", purpose: "added there" };
+      expect(rows.get("one")?.project.state.projectData).toMatchObject(expected);
+      expect(store.get(workspaceAtom).projects[0].state.projectData).toMatchObject(expected);
+      expect(store.get(projectSyncStatusAtom).state).toBe("synced");
+      expect(vi.mocked(client.load).mock.calls).toEqual([["one"], ["one"]]);
+    });
+
+    it("asks for another review when the clash changed after it was shown", async () => {
+      const { rows, sync } = await twoClashes();
+      const reviewed = await sync.previewProjectConflict("one");
+      const latest = rows.get("one");
+      if (!latest) throw new Error("missing row");
+      rows.set("one", {
+        project: {
+          ...latest.project,
+          state: {
+            ...latest.project.state,
+            projectData: { ...latest.project.state.projectData, name: "again" },
+          },
+        },
+        hash: "again",
+      });
+      const choices = Object.fromEntries(reviewed.map((c) => [c.key, "local" as const]));
+      const attempt = sync.resolveProjectConflict("one", choices, reviewed);
+      await expect(attempt).rejects.toBeInstanceOf(ProjectConflictChangedError);
+      await expect(attempt).rejects.toMatchObject({
+        conflicts: [{ remote: { present: true, value: "again" } }, { key: reviewed[1].key }],
+      });
+      expect(rows.get("one")?.project.state.projectData.name).toBe("again");
     });
   });
 

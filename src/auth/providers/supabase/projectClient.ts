@@ -75,11 +75,22 @@ export function createAccountClient(userId: string, keepaliveRequests = true) {
 const ROLES: readonly ProjectRole[] = ["owner", "editor", "viewer"];
 
 /** Owned and shared projects with the caller's access; state only when asked for. */
-async function listProjects(client: ReturnType<typeof createAccountClient>, withState: boolean) {
-  const { data, error } = await client.rpc("list_metadata_builder_projects", {
+async function listProjects(
+  client: ReturnType<typeof createAccountClient>,
+  withState: boolean,
+  projectId?: string,
+) {
+  const query = client.rpc("list_metadata_builder_projects", {
     p_include_state: withState,
   });
-  if (error) throw new Error(`Could not load cloud projects: ${error.message}`);
+  const { data, error } = await (projectId === undefined
+    ? query
+    : query.eq("project_id", projectId));
+  if (error) {
+    throw new Error(
+      `Could not load ${projectId === undefined ? "cloud projects" : "this cloud project"}: ${error.message}`,
+    );
+  }
   return ((data ?? []) as Record<string, unknown>[]).map((row) => {
     if (
       typeof row.project_id !== "string" ||
@@ -105,8 +116,8 @@ async function listProjects(client: ReturnType<typeof createAccountClient>, with
 export function createProjectCloudClient(userId: string): ProjectCloudClient {
   const client = createAccountClient(userId);
   return {
-    async load() {
-      return (await listProjects(client, true)).map((row) => ({
+    async load(projectId) {
+      return (await listProjects(client, true, projectId)).map((row) => ({
         ...readRemoteProject(row.state, row.id, row.hash),
         access: row.access,
       }));
