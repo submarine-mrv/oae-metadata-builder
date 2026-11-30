@@ -147,7 +147,7 @@ describe("project conflict resolution", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("steps in both directions with footer icons and applies bulk choices from the header", async () => {
+  it("steps in both directions with footer icons and applies bulk choices from the sidebar", async () => {
     setup();
     await screen.findAllByText("0 of 2 chosen");
     const nav = screen.getByRole("navigation", { name: "Conflicting fields" });
@@ -166,7 +166,9 @@ describe("project conflict resolution", () => {
     expect(card("Project: Project Name")).toBeVisible();
     expect(previous).toBeDisabled();
     expect(next).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Cloud for all" }));
+    const sidebar = within(nav.parentElement as HTMLElement);
+    expect(sidebar.getByRole("button", { name: "Local for all" })).toBeVisible();
+    fireEvent.click(sidebar.getByRole("button", { name: "Cloud for all" }));
     expect(screen.getAllByText("2 of 2 chosen")[0]).toBeVisible();
     expect(apply()).toBeEnabled();
   });
@@ -257,6 +259,7 @@ describe("project conflict resolution", () => {
     expect(footer().getByRole("button", { name: "Next field" })).toBeVisible();
     expect(footer().getByRole("button", { name: "Cancel" })).toBeVisible();
     expect(footer().getByRole("button", { name: "Apply choices" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cloud for all" })).toBeVisible();
     choose("Project: Project Name", "Keep Local version");
     fireEvent.click(screen.getByRole("button", { name: "Next field" }));
     expect(await screen.findByText("Field 2 of 2")).toBeVisible();

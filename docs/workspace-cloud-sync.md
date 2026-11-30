@@ -73,7 +73,8 @@ The login-only cloud icon beside Import shows pending, saved, or failed state.
 Hover for details. Only the failed state is clickable. A conflict opens a dialog
 that fetches the latest cloud copy of the affected project only. For multiple
 conflicts, desktop shows a field navigator with checkmarks for completed
-choices. Experiments and datasets are grouped by their internal IDs so
+choices, with **Local for all** / **Cloud for all** at the top of it; on mobile
+they sit under the description. Experiments and datasets are grouped by their internal IDs so
 records with the same name stay separate. Mobile shows one field at a time.
 The footer groups the `<` / `>` field arrows, Cancel and Apply; Apply is
 unavailable until every conflict has a choice. Simple values are shown side by side. Objects

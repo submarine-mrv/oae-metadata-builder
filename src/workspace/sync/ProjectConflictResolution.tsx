@@ -126,62 +126,102 @@ function groupConflicts(conflicts: SyncConflict[]): ConflictGroup[] {
   });
 }
 
+type BulkChoicesProps = {
+  busy: boolean;
+  onChoose(choice: ConflictPreference): void;
+};
+
+function BulkChoices({ busy, onChoose }: BulkChoicesProps) {
+  return (
+    <Group gap="xs">
+      <Button
+        size="xs"
+        variant="light"
+        color="progressBlue"
+        disabled={busy}
+        onClick={() => onChoose("local")}
+      >
+        Local for all
+      </Button>
+      <Button
+        size="xs"
+        variant="light"
+        color="coral"
+        disabled={busy}
+        onClick={() => onChoose("remote")}
+      >
+        Cloud for all
+      </Button>
+    </Group>
+  );
+}
+
 type FieldNavigatorProps = {
   groups: ConflictGroup[];
   activeKey: string | undefined;
   choices: ConflictChoices;
   busy: boolean;
   onSelect(key: string): void;
+  onChooseAll(choice: ConflictPreference): void;
 };
 
-/** Conflicting fields grouped under their project, experiment or dataset. */
-function FieldNavigator({ groups, activeKey, choices, busy, onSelect }: FieldNavigatorProps) {
+/** Bulk choices above the conflicting fields, grouped under their project, experiment or dataset. */
+function FieldNavigator({
+  groups,
+  activeKey,
+  choices,
+  busy,
+  onSelect,
+  onChooseAll,
+}: FieldNavigatorProps) {
   return (
-    <nav
-      aria-label="Conflicting fields"
-      className="min-h-0 overflow-y-auto border-r border-twilight bg-shell px-3 py-4"
-    >
-      <Stack gap="lg">
-        {groups.map(({ key, label, conflicts }) => (
-          <section key={key} aria-label={label}>
-            <Text size="xs" fw={600} c="dimmed" px="sm" mb={6} className="break-words">
-              {label}
-            </Text>
-            <Stack gap={4}>
-              {conflicts.map((conflict) => {
-                const selected = activeKey === conflict.key;
-                const chosen = Boolean(choices[conflict.key]);
-                return (
-                  <button
-                    key={conflict.key}
-                    type="button"
-                    aria-current={selected ? "true" : undefined}
-                    disabled={busy}
-                    onClick={() => onSelect(conflict.key)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors ${
-                      selected
-                        ? "border-twilight bg-white shadow-sm"
-                        : "border-transparent hover:bg-white"
-                    }`}
-                  >
-                    <Text size="sm" fw={selected ? 600 : 500} className="min-w-0 break-words">
-                      {conflict.label}
-                    </Text>
-                    <span
-                      aria-hidden="true"
-                      className="grid size-4 shrink-0 place-items-center rounded-sm border border-midnight text-abyssal"
+    <div className="min-h-0 overflow-y-auto border-r border-twilight bg-shell px-3 py-4">
+      <div className="mb-4 px-1">
+        <BulkChoices busy={busy} onChoose={onChooseAll} />
+      </div>
+      <nav aria-label="Conflicting fields">
+        <Stack gap="lg">
+          {groups.map(({ key, label, conflicts }) => (
+            <section key={key} aria-label={label}>
+              <Text size="xs" fw={600} c="dimmed" px="sm" mb={6} className="break-words">
+                {label}
+              </Text>
+              <Stack gap={4}>
+                {conflicts.map((conflict) => {
+                  const selected = activeKey === conflict.key;
+                  const chosen = Boolean(choices[conflict.key]);
+                  return (
+                    <button
+                      key={conflict.key}
+                      type="button"
+                      aria-current={selected ? "true" : undefined}
+                      disabled={busy}
+                      onClick={() => onSelect(conflict.key)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors ${
+                        selected
+                          ? "border-twilight bg-white shadow-sm"
+                          : "border-transparent hover:bg-white"
+                      }`}
                     >
-                      {chosen && <IconCheck size={12} />}
-                    </span>
-                    <span className="sr-only">{chosen ? "Choice made" : "No choice yet"}</span>
-                  </button>
-                );
-              })}
-            </Stack>
-          </section>
-        ))}
-      </Stack>
-    </nav>
+                      <Text size="sm" fw={selected ? 600 : 500} className="min-w-0 break-words">
+                        {conflict.label}
+                      </Text>
+                      <span
+                        aria-hidden="true"
+                        className="grid size-4 shrink-0 place-items-center rounded-sm border border-midnight text-abyssal"
+                      >
+                        {chosen && <IconCheck size={12} />}
+                      </span>
+                      <span className="sr-only">{chosen ? "Choice made" : "No choice yet"}</span>
+                    </button>
+                  );
+                })}
+              </Stack>
+            </section>
+          ))}
+        </Stack>
+      </nav>
+    </div>
   );
 }
 
@@ -332,27 +372,10 @@ export default function ProjectConflictResolution({
               </>
             )}
           </Text>
-          {fields.length > 1 && (
-            <Group gap="xs" mt="sm">
-              <Button
-                size="xs"
-                variant="light"
-                color="progressBlue"
-                disabled={busy}
-                onClick={() => chooseAll("local")}
-              >
-                Local for all
-              </Button>
-              <Button
-                size="xs"
-                variant="light"
-                color="coral"
-                disabled={busy}
-                onClick={() => chooseAll("remote")}
-              >
-                Cloud for all
-              </Button>
-            </Group>
+          {fields.length > 1 && isMobile && (
+            <div className="mt-3">
+              <BulkChoices busy={busy} onChoose={chooseAll} />
+            </div>
           )}
         </div>
 
@@ -392,6 +415,7 @@ export default function ProjectConflictResolution({
                 choices={choices}
                 busy={busy}
                 onSelect={setActiveKey}
+                onChooseAll={chooseAll}
               />
             )}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
