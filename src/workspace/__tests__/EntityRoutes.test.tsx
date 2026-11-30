@@ -220,18 +220,19 @@ describe("slug routes", () => {
     expect(screen.getByText("Editing experiment e1")).toBeInTheDocument();
   });
 
-  it("shows which project, experiment or dataset ID can't be found", async () => {
+  it("shows a missing project without repeating its ID", async () => {
     renderAt("/projects/NOPE", workspaceOf(project("p1", "A")));
     expect(await screen.findByText("Project not found")).toBeInTheDocument();
-    expect(screen.getByText(/Project ID "NOPE" can't be found/)).toBeInTheDocument();
+    expect(
+      screen.getByText("This project doesn't exist, or you don't have access to it."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/NOPE/)).not.toBeInTheDocument();
   });
 
   it("shows a missing experiment inside its project", async () => {
     renderAt("/projects/p1/experiments/OLD-ID", workspaceOf(project("p1", "A")));
     expect(await screen.findByText("Experiment not found")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Experiment ID "OLD-ID" can't be found in this project/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("This experiment doesn't exist in this project.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Back to project" })).toBeInTheDocument();
   });
 
