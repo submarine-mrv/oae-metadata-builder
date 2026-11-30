@@ -1,10 +1,8 @@
 import { notifications } from "@mantine/notifications";
-import { useNavigate } from "@tanstack/react-router";
-import { useAtomValue, useStore } from "jotai";
+import { useMatches, useNavigate } from "@tanstack/react-router";
+import { useStore } from "jotai";
 import { useEffect, useRef } from "react";
-import { activeDatasetIdAtom, activeExperimentIdAtom, activeProjectIdAtom } from "@/state/atoms";
 import { type RemoteDeletion, remoteDeletionsAtom } from "../syncState";
-import { useCurrentEntityPage } from "../useEntityNavigate";
 
 const label = ({ type, name }: RemoteDeletion) => `${type} "${name}"`;
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -40,14 +38,11 @@ export function remoteDeletionMessage(deletions: RemoteDeletion[]): string {
 export default function RemoteDeletionNotices() {
   const store = useStore();
   const navigate = useNavigate();
-  const page = useCurrentEntityPage();
-  const projectId = useAtomValue(activeProjectIdAtom);
-  const experimentId = useAtomValue(activeExperimentIdAtom);
-  const datasetId = useAtomValue(activeDatasetIdAtom);
-  // What was on screen at the last render; the store has already moved on when a notice arrives.
-  const shown = useRef({ page, projectId, experimentId, datasetId });
+  const params = useMatches({ select: (matches) => matches.at(-1)?.params });
+  // The URL still points to the deleted item after the workspace has selected another one.
+  const shown = useRef(params);
   useEffect(() => {
-    shown.current = { page, projectId, experimentId, datasetId };
+    shown.current = params;
   });
 
   useEffect(() => {
@@ -66,15 +61,15 @@ export default function RemoteDeletionNotices() {
         autoClose: 8000,
       });
       const view = shown.current;
+      if (!view || !("projectId" in view)) return;
       const lostPage = pending.some(
         (deletion) =>
           deletion.projectId === view.projectId &&
+          deletion.id !== undefined &&
           ((deletion.type === "experiment" &&
-            view.page === "experiment" &&
+            "experimentId" in view &&
             deletion.id === view.experimentId) ||
-            (deletion.type === "dataset" &&
-              view.page === "dataset" &&
-              deletion.id === view.datasetId)),
+            (deletion.type === "dataset" && "datasetId" in view && deletion.id === view.datasetId)),
       );
       const lostProject = pending.some(
         (deletion) =>
@@ -83,7 +78,9 @@ export default function RemoteDeletionNotices() {
           deletion.projectId === view.projectId,
       );
       if (lostProject) void navigate({ to: "/projects" });
-      else if (lostPage) void navigate({ to: "/overview" });
+      else if (lostPage) {
+        void navigate({ to: "/projects/$projectId", params: { projectId: view.projectId } });
+      }
     };
     show();
     return store.sub(remoteDeletionsAtom, show);
