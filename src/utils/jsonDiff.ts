@@ -1,107 +1,132 @@
-import { create, type Delta } from "jsondiffpatch";
+import { type ArrayDelta, create, type Delta, type ObjectDelta } from "jsondiffpatch";
 
 /** A value on one side; a missing property is distinct from `null`. */
 export type DiffSide = { present: false } | { present: true; value: unknown };
 
-export type JsonDiffRow = {
-  /** JSON Pointer (RFC 6901); "" is the whole value. For a move, the Local position. */
-  path: string;
-  change: "added" | "removed" | "changed" | "moved";
-  left: DiffSide;
-  right: DiffSide;
-  /** For a move, the Cloud position. */
-  to?: string;
+export type JsonDiffLine = {
+  text: string;
+  change?: "added" | "removed" | "changed" | "moved";
 };
 
-const MISSING: DiffSide = { present: false };
-const present = (value: unknown): DiffSide => ({ present: true, value });
-
-// Key-sorted JSON, so objects that differ only in key order hash the same.
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, inner) =>
-    inner && typeof inner === "object" && !Array.isArray(inner)
-      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : inner,
-  );
-
-// Array items are matched by content so an insertion or deletion is one whole-item row rather
-// than shifting every later index. See `rows` for how edited objects are recovered.
-const differ = create({
-  objectHash: (item: object) => canonical(item),
-  arrays: { detectMove: true, includeValueOnMove: true },
-});
+type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+type DisplayDelta = Delta | "moved";
+type Addition = "added" | "removed";
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const escapeSegment = (segment: string) => segment.replaceAll("~", "~0").replaceAll("/", "~1");
+const isArrayDelta = (delta: ArrayDelta | ObjectDelta): delta is ArrayDelta => delta._t === "a";
 
-// Like JSON, an undefined property counts as missing.
-const normalize = (value: unknown): unknown =>
-  value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+const differing = create({ objectHash: (item) => JSON.stringify(item) });
 
-/** Flattens a jsondiffpatch delta into one row per changed path. */
-function rows(delta: Delta, path: string): JsonDiffRow[] {
-  if (delta === undefined) return [];
-  if (Array.isArray(delta)) {
-    if (delta.length === 1)
-      return [{ path, change: "added", left: MISSING, right: present(delta[0]) }];
-    if (delta.length === 2) {
-      return [{ path, change: "changed", left: present(delta[0]), right: present(delta[1]) }];
-    }
-    return [{ path, change: "removed", left: present(delta[0]), right: MISSING }];
-  }
-  const entries = Object.entries(delta as Record<string, Delta>);
-  if ((delta as { _t?: string })._t !== "a") {
-    return entries
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .flatMap(([key, child]) => rows(child, `${path}/${escapeSegment(key)}`));
-  }
-  // Array delta: "_i" keys are Local indices (removed or moved), plain keys are Cloud indices.
-  // Content matching reports an edited object as removed + added at the same index; diff those
-  // pairs as one edited item so a single changed property is one row.
-  const record = delta as Record<string, Delta>;
-  const edited = new Map<number, [unknown, unknown]>();
-  for (const [key, child] of entries) {
-    const removed = record[`_${key}`];
-    const isAdd = Array.isArray(child) && child.length === 1;
-    const isRemove = Array.isArray(removed) && removed.length === 3 && removed[2] === 0;
-    if (isAdd && isRemove && isObject(child[0]) && isObject(removed[0]))
-      edited.set(Number(key), [removed[0], child[0]]);
-  }
-  return entries
-    .filter(([key]) => key !== "_t" && !(key.startsWith("_") && edited.has(Number(key.slice(1)))))
-    .map(([key, child]) => {
-      const local = key.startsWith("_");
-      const index = Number(local ? key.slice(1) : key);
-      const move = local && Array.isArray(child) && child[2] === 3;
-      const result: JsonDiffRow[] = move
-        ? [
-            {
-              path: `${path}/${index}`,
-              to: `${path}/${child[1]}`,
-              change: "moved",
-              left: present(child[0]),
-              right: present(child[0]),
-            },
-          ]
-        : !local && edited.has(index)
-          ? rows(differ.diff(...(edited.get(index) as [unknown, unknown])), `${path}/${index}`)
-          : rows(child, `${path}/${index}`);
-      return { index, local, result };
-    })
-    .sort((a, b) => a.index - b.index || Number(b.local) - Number(a.local))
-    .flatMap(({ result }) => result);
+function normalize(side: DiffSide): JsonValue | undefined {
+  if (!side.present) return undefined;
+  // Canonical key order also lets the semantic diff recognize unchanged array items.
+  const json = JSON.stringify(side.value, (_key, value: unknown) =>
+    isObject(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value,
+  );
+  return json === undefined ? undefined : JSON.parse(json);
 }
 
-/** Only what differs between two JSON-like values, as a semantic diff via jsondiffpatch. */
-export function jsonDiff(left: DiffSide, right: DiffSide): JsonDiffRow[] {
-  const a = left.present ? normalize(left.value) : undefined;
-  const b = right.present ? normalize(right.value) : undefined;
-  if (a === undefined && b === undefined) return [];
-  if (a === undefined) return [{ path: "", change: "added", left: MISSING, right: present(b) }];
-  if (b === undefined) return [{ path: "", change: "removed", left: present(a), right: MISSING }];
-  return rows(differ.diff(a, b), "");
+function arrayChanges(delta: ArrayDelta): Map<number, DisplayDelta> {
+  const changes = new Map<number, DisplayDelta>();
+  for (const [key, child] of Object.entries(delta)) {
+    if (key === "_t") continue;
+    if (key.startsWith("_")) {
+      if (Array.isArray(child) && child[2] === 3) changes.set(child[1], "moved");
+    } else {
+      const index = Number(key);
+      const old = delta[`_${index}`];
+      // The content hash sees an edited object as a deletion and insertion. When the two
+      // occupy the same index, highlight their changed properties instead of both whole objects.
+      changes.set(
+        index,
+        Array.isArray(child) &&
+          child.length === 1 &&
+          old?.[2] === 0 &&
+          isObject(child[0]) &&
+          isObject(old[0])
+          ? differing.diff(old[0], child[0])
+          : child,
+      );
+    }
+  }
+  return changes;
+}
+
+/** Each side is valid, formatted JSON with highlights at its own array positions. */
+export function jsonDiff(
+  left: DiffSide,
+  right: DiffSide,
+): { left: JsonDiffLine[]; right: JsonDiffLine[] } {
+  const a = normalize(left);
+  const b = normalize(right);
+  const delta = differing.diff(a, b);
+  return {
+    left: formattedLines(a, differing.reverse(delta), "removed"),
+    right: formattedLines(b, delta, "added"),
+  };
+}
+
+function formattedLines(
+  value: JsonValue | undefined,
+  delta: Delta,
+  addition: Addition,
+): JsonDiffLine[] {
+  const lines: JsonDiffLine[] = [];
+
+  function append(node: JsonValue, change: DisplayDelta, depth: number, prefix = "", suffix = "") {
+    const indent = "  ".repeat(depth);
+    if (change && typeof change === "object" && !Array.isArray(change)) {
+      if (Array.isArray(node) && node.length && isArrayDelta(change)) {
+        const changes = arrayChanges(change);
+        lines.push({ text: `${indent}${prefix}[` });
+        node.forEach((item, index) => {
+          append(item, changes.get(index), depth + 1, "", index < node.length - 1 ? "," : "");
+        });
+        lines.push({ text: `${indent}]${suffix}` });
+        return;
+      }
+      if (isObject(node) && !isArrayDelta(change)) {
+        const entries = Object.entries(node);
+        if (entries.length) {
+          lines.push({ text: `${indent}${prefix}{` });
+          entries.forEach(([key, item], index) => {
+            append(
+              item,
+              Object.hasOwn(change, key) ? change[key] : undefined,
+              depth + 1,
+              `${JSON.stringify(key)}: `,
+              index < entries.length - 1 ? "," : "",
+            );
+          });
+          lines.push({ text: `${indent}}${suffix}` });
+          return;
+        }
+      }
+    }
+
+    const highlight =
+      change === "moved"
+        ? change
+        : Array.isArray(change)
+          ? change.length === 1
+            ? addition
+            : "changed"
+          : undefined;
+    const formatted = JSON.stringify(node, null, 2).split("\n");
+    formatted.forEach((line, index) => {
+      lines.push({
+        text: `${indent}${index === 0 ? prefix : ""}${line}${index === formatted.length - 1 ? suffix : ""}`,
+        ...(highlight && { change: highlight }),
+      });
+    });
+  }
+
+  if (value !== undefined) append(value, delta, 0);
+  return lines;
 }
 
 /** Strings, numbers, booleans and null read fine as plain text; anything else needs the JSON diff. */
