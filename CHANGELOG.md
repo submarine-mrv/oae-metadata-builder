@@ -8,6 +8,14 @@ you use it; minor versions add features or adopt a new schema version; patches f
 
 ### Added
 
+- Each project, experiment and dataset has its own URL, such as
+  `/projects/<project-uuid>/experiments/<experiment-uuid>`, so you can bookmark a page or send it
+  to someone on the project. Links use internal IDs and stay the same when metadata IDs change.
+  The Overview sharing dialog can copy the project's URL. Missing projects, experiments and
+  datasets show a not-found page. The old `/overview`, `/project`, `/experiment` and `/dataset`
+  addresses still open the current project.
+- Project and experiment IDs share one case-insensitive namespace. Conflicts show an advisory and
+  prevent publication, not draft saves.
 - Sharing a project with someone who has no account emails them an invitation. They set a
   password when they accept it and then see the project. The Share dialog shows invited people as
   Pending, with Resend. If the invitation email can't be sent, the person isn't added.
