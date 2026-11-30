@@ -54,7 +54,8 @@ export interface ProjectSaveResult {
 }
 
 export interface ProjectCloudClient {
-  load(): Promise<CloudProject[]>;
+  /** Loads all accessible snapshots, or only the specified project. */
+  load(projectId?: string): Promise<CloudProject[]>;
   /** Each project's current hash and access, to check for changes without loading state. */
   hashes(): Promise<Map<string, ProjectVersion>>;
   save(

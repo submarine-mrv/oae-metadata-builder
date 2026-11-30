@@ -62,8 +62,6 @@ function renderPage(role: ProjectRole | null, cloud = role !== null, page?: Reac
       migrateLocalProjects: vi.fn(),
       remove: vi.fn(),
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
       previewProjectConflict: vi.fn(),
       resolveProjectConflict: vi.fn(),
       stop: vi.fn(),

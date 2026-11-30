@@ -50,8 +50,6 @@ function setup(conflicts: SyncConflict[] = [nameConflict, variablesConflict], mo
     migrateLocalProjects: vi.fn(),
     remove: vi.fn(),
     refresh: vi.fn(),
-    keepProjectChanges: vi.fn(),
-    discardProjectChanges: vi.fn(),
     previewProjectConflict: vi.fn().mockResolvedValue(conflicts),
     resolveProjectConflict: vi.fn().mockResolvedValue(undefined),
   } satisfies ProjectSyncActions;

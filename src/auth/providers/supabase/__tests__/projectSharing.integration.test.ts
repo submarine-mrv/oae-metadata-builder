@@ -133,7 +133,12 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
       auth.session = editor;
       rename(b.store, shared.id, { name: "Editor rename" });
       await expect(b.sync.flush()).rejects.toThrow(ProjectConflictError);
-      await b.sync.discardProjectChanges(shared.id);
+      const conflicts = await b.sync.previewProjectConflict(shared.id);
+      await b.sync.resolveProjectConflict(
+        shared.id,
+        Object.fromEntries(conflicts.map(({ key }) => [key, "remote"])),
+        conflicts,
+      );
 
       // Downgraded to viewer: the next save is refused, then refresh applies the role.
       auth.session = owner;

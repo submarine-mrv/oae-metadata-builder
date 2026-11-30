@@ -52,8 +52,6 @@ export interface ProjectSyncActions {
   remove(projectId: string): Promise<void>;
   /** Picks up changes made elsewhere; `maxAgeMs` skips it if one ran that recently. */
   refresh(maxAgeMs?: number): Promise<void>;
-  keepProjectChanges(projectId: string): Promise<void>;
-  discardProjectChanges(projectId: string): Promise<void>;
   /** Loads the latest cloud copy and lists what clashes with this tab. */
   previewProjectConflict(projectId: string): Promise<SyncConflict[]>;
   /**

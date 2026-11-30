@@ -3,7 +3,6 @@ import { SAVE_DEBOUNCE_MS } from "@/state/persistence";
 import type { AppStore } from "@/state/store";
 import {
   adoptUnseenProject,
-  type ConflictResolver,
   collectProjectConflicts,
   equalData,
   projectConflict,
@@ -525,11 +524,8 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
     await inFlight?.catch(() => {});
     // Only resolving holds back background saves; previewing leaves them scheduled.
     if (resolving) cancelTimer();
-    const rows = await client.load();
+    const [row] = await client.load(id);
     assertActive();
-    const row = rows.find((candidate) =>
-      "projectId" in candidate ? candidate.projectId === id : candidate.project.id === id,
-    );
     if (row && "projectId" in row) {
       throw new UnsupportedProjectVersionError(id, row.schemaVersion, row.reason);
     }
@@ -546,7 +542,7 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
   const settleConflict = async (
     id: string,
     { row, local, previous, conflicts }: Awaited<ReturnType<typeof conflictSnapshot>>,
-    resolver: ConflictResolver,
+    choices: ConflictChoices,
   ) => {
     const put = (project: ProjectRecord) =>
       store.set(workspaceAtom, (workspace) => ({
@@ -555,7 +551,12 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
       }));
     if (row && previous) {
       // Settle only the clashing fields; other edits from both sides are kept.
-      const merged = reconcileProjectRecord(local, row.project, previous.project, resolver);
+      const merged = reconcileProjectRecord(
+        local,
+        row.project,
+        previous.project,
+        (conflict) => choices[conflict.key],
+      );
       acknowledged.set(id, row);
       put(merged);
       try {
@@ -574,8 +575,7 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
     } else {
       // No baseline to merge against: one side replaces the whole project.
       const whole = conflicts[0];
-      const choice =
-        typeof resolver === "function" ? (whole ? resolver(whole) : "remote") : resolver;
+      const choice = whole ? choices[whole.key] : "remote";
       if (!choice) throw new Error("Choose which version of this project to keep.");
       if (choice === "local") {
         const hash = await hashProject(local);
@@ -610,10 +610,6 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
     await flush().catch(() => {});
   };
 
-  /** Settles every clash on one project with this tab's version or the cloud's. */
-  const resolveConflict = async (id: string, keep: boolean) =>
-    settleConflict(id, await conflictSnapshot(id, true), keep ? "local" : "remote");
-
   /** Applies per-conflict choices, but only to the same conflicts the user reviewed. */
   const resolveWithChoices = async (
     id: string,
@@ -624,7 +620,7 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
     if (!equalData(snapshot.conflicts, reviewed)) {
       throw new ProjectConflictChangedError(id, snapshot.conflicts);
     }
-    await settleConflict(id, snapshot, (conflict) => choices[conflict.key]);
+    await settleConflict(id, snapshot, choices);
   };
 
   const unsubscribe = store.sub(workspaceAtom, schedule);
@@ -733,8 +729,6 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
       await remove(id);
     },
     refresh,
-    keepProjectChanges: (id: string) => resolveConflict(id, true),
-    discardProjectChanges: (id: string) => resolveConflict(id, false),
     previewProjectConflict: async (id: string) => (await conflictSnapshot(id, false)).conflicts,
     resolveProjectConflict: resolveWithChoices,
     hasPendingChanges: dirty,
