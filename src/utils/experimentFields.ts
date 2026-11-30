@@ -11,6 +11,7 @@ import type { ExperimentTypes, FormDataRecord, NonModelType } from "@/types/form
 const BASE_EXPERIMENT_FIELDS = [
   "experiment_id",
   "experiment_types",
+  "experiment_type_custom",
   "name",
   "description",
   "project_id",

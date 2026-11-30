@@ -151,6 +151,24 @@ test.describe("Conditional Dropdown Fields", () => {
     });
   });
 
+  test.describe("Experiment Type", () => {
+    test("'Other' shows a custom type field, and removing it hides the field", async ({ page }) => {
+      const customInput = page.getByLabel("Other Experiment Type");
+      await expect(customInput).not.toBeVisible();
+
+      await page.locator("#root_experiment_types").click();
+      await page.getByRole("option", { name: "Other" }).click();
+      await page.keyboard.press("Escape");
+      await expect(customInput).toBeVisible();
+      await customInput.fill("Stakeholder survey");
+
+      await page.locator("#root_experiment_types").click();
+      await page.getByRole("option", { name: "Other" }).click();
+      await page.keyboard.press("Escape");
+      await expect(customInput).not.toBeVisible();
+    });
+  });
+
   // Note: JSON Preview tests are skipped as the toggle isn't currently exposed in the UI
   // These can be added once the JSON Preview toggle is available in the hamburger menu
 });

@@ -32,6 +32,7 @@ const fieldExperimentUiSchema = {
     "name",
     "experiment_id",
     "experiment_types",
+    "experiment_type_custom",
     "description",
     "start_datetime",
     "end_datetime",
@@ -88,6 +89,11 @@ const fieldExperimentUiSchema = {
   experiment_types: {
     ...halfWidthStyle,
     "ui:widget": "CustomSelectWidget",
+  },
+  experiment_type_custom: {
+    ...halfWidthStyle,
+    "ui:title": "Other Experiment Type",
+    "ui:placeholder": "Specify other experiment type",
   },
   description: textAreaWidget,
   start_datetime: {
@@ -337,6 +343,12 @@ const fieldExperimentUiSchema = {
   },
   dosing_description: textAreaWidget,
   dosing_regimen: textAreaWidget,
+};
+
+/** The field experiment form while "other" is not among the experiment types. */
+export const fieldExperimentUiSchemaWithoutCustomType = {
+  ...fieldExperimentUiSchema,
+  experiment_type_custom: { "ui:widget": "hidden" },
 };
 
 export default fieldExperimentUiSchema;

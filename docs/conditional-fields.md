@@ -63,6 +63,15 @@ without anyone touching it. `fixConditionalFields()` handles both. The `ModelOut
 stopped applying when `Dataset` gained rules, which made `mcdr_forcing_description` required for
 every model dataset. It now searches both shapes and throws if it fails to find exactly one match.
 
+## Conditional on a list value, with no schema rule
+
+`experiment_type_custom` shows only while `experiment_types` contains "other". The protocol has no
+rule for it, because LinkML drops `has_member` conditions from the JSON Schema
+(linkml/linkml#4165), so the field is a plain optional property on every experiment class. The
+experiment page hides it through the uiSchema instead: `fieldExperimentUiSchemaWithoutCustomType`
+sets `ui:widget: hidden` while "other" isn't selected, and the model form always hides it. The
+`array-contains` pair in `EXPERIMENT_CONDITIONAL_FIELDS` drops the value once "other" is removed.
+
 ## Variable modal
 
 Variables don't go through RJSF, so none of the above applies to them. A field in
