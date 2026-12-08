@@ -27,13 +27,13 @@ you use it; minor versions add features or adopt a new schema version; patches f
   with an invalid ID restores the previous one. Saved projects and imported files with IDs that
   break the rule are cleaned when they load (`Ebb Carbon/2024` becomes `Ebb_Carbon_2024`).
 - Exported files record three versions in place of `version` and the two git-hash fields:
-  `protocol_version` (the OAE Data Management Protocol, `1.0.0`), `schema_version` (`0.7.0`, or
-  `0.7.0+dev.3c014f73` from an unreleased schema commit) and `metadata_builder_version` (`1.2.0`, or
+  `protocol_version` (the OAE Data Management Protocol, `1.0.0`), `schema_version` (`0.8.0`, or
+  `0.8.0+dev.3c014f73` from an unreleased schema commit) and `metadata_builder_version` (`1.2.0`, or
   `1.1.0+dev.ac24e9af` from a development build).
 - Project sharing is tied to each person's account rather than their email address, so it
   follows an email change.
-- Uses schema 0.6.1, which publishes a single JSON Schema and drops the unused `experiments`
-  field on a project. No change to what the builder opens or exports.
+- Uses schema 0.8.0. It carries the ID rule and the version fields above, publishes a single JSON
+  Schema and drops the unused `experiments` field on a project.
 - The builder keeps its working data in one store (Jotai) that the forms read and write directly,
   instead of copying each project into the page being edited. Typing in a form no longer redraws the
   header and other parts of the page that didn't change. (#82)
