@@ -9,6 +9,7 @@ import {
   startProjectCloudSync,
   UnsupportedProjectVersionError,
 } from "../projectCloudSync";
+import { compareSchemaVersions } from "../projectCloudSync/helper";
 import { projectSyncStatusAtom } from "../syncState";
 import { newProjectRecord } from "../types";
 import { updateProject } from "../workspace";
@@ -35,6 +36,19 @@ describe("draft schema versions", () => {
     expect(readRemoteProject("wrong", "hash", PROTOCOL_SCHEMA_VERSION, future)).toEqual({
       projectId: "wrong",
       reason: expect.stringContaining("invalid"),
+    });
+  });
+
+  it("ignores SemVer build metadata, as catalog projects from untagged schemas carry it", () => {
+    expect(compareSchemaVersions("0.7.0+dev.5783c05b", "0.7.0")).toBe(0);
+    expect(compareSchemaVersions("0.7.0+dev.5783c05b", "0.8.0")).toBe(-1);
+    expect(readRemoteProject("future", "hash", "99.0.0+dev.1", { unknown: true })).toEqual({
+      projectId: "future",
+      schemaVersion: "99.0.0+dev.1",
+    });
+    expect(readRemoteProject("bad", "hash", "0.7.0-rc.1", {})).toEqual({
+      projectId: "bad",
+      reason: expect.stringContaining("invalid schema version"),
     });
   });
 

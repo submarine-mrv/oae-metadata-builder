@@ -8,9 +8,12 @@ import type { CloudProject } from "./types";
 /** The protocol release this build's drafts conform to; the cloud records it per project. */
 export const PROTOCOL_SCHEMA_VERSION: string = getSchemaVersion();
 
-/** Orders `major.minor.patch` versions numerically, so 0.10.0 is newer than 0.9.0. */
+/**
+ * Orders `major.minor.patch` versions numerically, so 0.10.0 is newer than 0.9.0. SemVer build
+ * metadata (0.7.0+dev.5783c05b, from an untagged schema build) is ignored, as on the server.
+ */
 export function compareSchemaVersions(a: string, b: string): number {
-  const parts = (version: string) => version.split(".").map(Number);
+  const parts = (version: string) => version.split("+")[0].split(".").map(Number);
   const [left, right] = [parts(a), parts(b)];
   for (let index = 0; index < Math.max(left.length, right.length); index++) {
     const difference = (left[index] ?? 0) - (right[index] ?? 0);
@@ -19,7 +22,7 @@ export function compareSchemaVersions(a: string, b: string): number {
   return 0;
 }
 
-const VERSION = /^\d+\.\d+\.\d+$/;
+const VERSION = /^\d+\.\d+\.\d+(\+[0-9A-Za-z.-]+)?$/;
 
 /** A cloud project this build must not parse, save or delete: a newer draft format, or unreadable. */
 export class UnsupportedProjectVersionError extends Error {
