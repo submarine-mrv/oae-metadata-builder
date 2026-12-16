@@ -69,6 +69,15 @@ describe("useDownloadModal", () => {
     expect(view.result.current.footer).toBe("2 experiments, 4 datasets");
   });
 
+  it("keeps a ticked experiment with no datasets collapsed", () => {
+    const view = open(
+      { page: "all" },
+      { ...full, experiments: [...full.experiments, experiment("e3", "Model run")] },
+    );
+    expect(view.result.current.selection.experimentIds).toContain("e3");
+    expect([...view.result.current.collapsed]).toEqual(["e3"]);
+  });
+
   it("says Project metadata only when nothing else is in", () => {
     const view = open({ page: "all" });
     act(() => view.result.current.toggleRoot());

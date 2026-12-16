@@ -9,6 +9,7 @@ import {
   ScrollArea,
   Stack,
   Text,
+  Tooltip,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
@@ -19,14 +20,13 @@ import {
   IconFlask,
   IconFolder,
 } from "@tabler/icons-react";
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import {
   branchKey,
   type ExportDialogState,
   type ExportRecordStatus,
 } from "@/hooks/useDownloadModal";
 import {
-  branchCounts,
   branchState,
   type ExportBranch,
   type GroupState,
@@ -65,6 +65,7 @@ function Row({
   italic,
 }: RowProps) {
   const locked = state === "locked";
+  const [truncated, setTruncated] = useState(false);
   // The checkbox's own click already toggles; the rest of the row does it too.
   const onRowClick = (event: MouseEvent) => {
     const target = event.target as HTMLElement;
@@ -122,9 +123,19 @@ function Row({
         onChange={() => onToggle?.()}
       />
       <span className={classes.icon}>{icon}</span>
-      <Text size="sm" className={classes.name} fs={italic ? "italic" : undefined}>
-        {label}
-      </Text>
+      <Tooltip label={label} openDelay={500} disabled={!truncated} multiline maw={420}>
+        <Text
+          size="sm"
+          className={classes.name}
+          fs={italic ? "italic" : undefined}
+          onMouseEnter={(event) => {
+            const el = event.currentTarget;
+            setTruncated(el.scrollWidth > el.clientWidth);
+          }}
+        >
+          {label}
+        </Text>
+      </Tooltip>
       {extra}
     </div>
   );
@@ -143,11 +154,20 @@ function Status({ status }: { status: ExportRecordStatus }) {
   );
 }
 
-const Count = ({ branch, dialog }: { branch: ExportBranch; dialog: ExportDialogState }) => {
-  const { on, total } = branchCounts(branch, dialog.selection);
+const Count = ({ branch }: { branch: ExportBranch }) => {
+  const total = branch.datasets.length;
+  if (!total) return null;
   return (
-    <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" fw={500}>
-      {on} of {total}
+    <Badge
+      variant="light"
+      color="gray"
+      size="sm"
+      radius="sm"
+      tt="none"
+      fw={500}
+      style={{ flex: "none" }}
+    >
+      {total} dataset{total === 1 ? "" : "s"}
     </Badge>
   );
 };
@@ -190,7 +210,7 @@ function Branch({
           indents={[top]}
           caret={{ expanded, onToggle: () => dialog.toggleCollapsed(key) }}
           onToggle={() => dialog.toggleBranch(branch)}
-          extra={<Count branch={branch} dialog={dialog} />}
+          extra={<Count branch={branch} />}
         />
         {expanded && datasetRows}
       </>
@@ -209,7 +229,13 @@ function Branch({
         indents={[top]}
         caret={{ expanded, onToggle: () => dialog.toggleCollapsed(key) }}
         onToggle={() => dialog.toggleBranch(branch)}
-        extra={<Count branch={branch} dialog={dialog} />}
+        extra={
+          <>
+            {/* The metadata row carries this when open. */}
+            {!expanded && <Status status={dialog.status(experiment.id)} />}
+            <Count branch={branch} />
+          </>
+        }
       />
       {expanded && (
         <>
@@ -245,7 +271,13 @@ export default function DownloadModal({
   return (
     <Modal opened={opened} onClose={onClose} title="Export metadata" centered size={600}>
       {/* The tree scrolls on its own so the footer stays in view on large projects. */}
-      <ScrollArea.Autosize mah="60vh" type="auto" data-export-tree>
+      <ScrollArea.Autosize
+        mah="60vh"
+        type="auto"
+        scrollbars="y"
+        classNames={{ content: classes.content }}
+        data-export-tree
+      >
         <Stack gap={0}>
           <Row
             label={dialog.projectName}

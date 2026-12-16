@@ -80,7 +80,7 @@ describe("DownloadModal", () => {
     renderDialog({ page: "experiment", id: "e1" });
     fireEvent.click(box("Bottle samples"));
     expect(box("Dosing trial A")).toHaveAttribute("data-indeterminate", "true");
-    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("2 datasets")).toBeInTheDocument();
   });
 
   it("keeps a collapsed branch's state visible", () => {
@@ -89,7 +89,13 @@ describe("DownloadModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show Dosing trial A" }));
     expect(screen.queryByRole("checkbox", { name: "Bottle samples" })).toBeNull();
     expect(box("Dosing trial A")).toHaveAttribute("data-indeterminate", "true");
-    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("2 datasets")).toBeInTheDocument();
+  });
+
+  it("shows a collapsed experiment's validation errors on its row", () => {
+    renderDialog({ page: "dataset", id: "d3" });
+    const row = box("Dosing trial A").closest("[data-export-row]") as HTMLElement;
+    expect(within(row).getByText(/^\d+ validation errors?$/)).toBeInTheDocument();
   });
 
   it("marks records with validation errors", () => {
