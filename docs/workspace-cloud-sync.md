@@ -8,13 +8,14 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - One `metadata_builder_sessions` row stores each project. Whoever first saves it
   owns it for good.
 - The owner shares a project by email as **editor** (edits everything) or
-  **viewer** (read only), from Share on its Overview. Grants belong to the
+  **viewer** (read only), from Share in the Overview's project bar. Grants belong to the
   person's account, not the address, so they follow email changes. Someone with
   a confirmed account gets access at once and no email. Anyone else is created
   as a pending account and emailed an invitation (the `project-members` Edge
   Function in oae-iac); they get access once they accept it. Only the owner sees
-  pending people, marked Pending, with Resend. If the invitation email can't be
-  sent, the person isn't added and the owner sees an error. Only the owner
+  pending people, marked Pending with when they were invited, and Resend. A
+  successful add or resend shows a line saying who has access or was invited. If
+  the invitation email can't be sent, the person isn't added and the owner sees an error. Only the owner
   deletes the project or manages people; members can leave.
 - An invited account has no password of its own until it sets one, flagged by
   `invited_at` without `user_metadata.password_set` (`AuthUser.needsPassword`).
@@ -124,15 +125,17 @@ once, so a failed save retries the live draft rather than importing it again.
 ## Project publication
 
 With Supabase authentication enabled, the project owner can select **Publish**
-below the project title on Overview to review and publish its complete metadata
-tree. Published projects show **Publish Updates** and a separate **Unpublish**
-action, which opens the unpublish confirmation directly. **Publish Updates** is
-disabled when the current metadata matches the published snapshot, including
-after a reload or reverting an edit. Internal workspace timestamps and selection
-changes do not count as updates. The Projects list shows
-a **Published** badge only for projects confirmed as public; private projects
-have no publication badge. All project,
-experiment and dataset metadata must pass validation. The confirmation explains
+in the Overview's project bar to review and publish its complete metadata tree.
+Once published, the button reads **Publish updates** when the draft differs from
+the published snapshot and a disabled **Published** when it matches, including
+after a reload or reverting an edit; its caret menu holds **Unpublish**, which
+opens the unpublish confirmation directly. Internal workspace timestamps and
+selection changes do not count as updates. The project bar's second line shows
+the publish date. The Projects list shows a globe icon only for projects
+confirmed as public, and a people icon with the member count on projects the
+user owns and has shared. All project,
+experiment and dataset metadata must pass validation. The review dialog lists
+each page with validation errors and a Review link that opens it. The confirmation explains
 that names, emails, identifiers and access links become publicly downloadable.
 Publishing first saves the private draft and refuses to publish if that save
 fails or the reviewed content changes.
