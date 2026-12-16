@@ -20,8 +20,14 @@ describe("buildMetadataDocument", () => {
 });
 
 describe("buildMetadataDocument selection by record id", () => {
-  const record = (id: string, formData: Record<string, unknown>) =>
-    ({ id, name: id, createdAt: 0, updatedAt: 0, formData }) as never;
+  // biome-ignore lint/suspicious/noExplicitAny: minimal records for a filter test
+  const record = (id: string, formData: Record<string, unknown>): any => ({
+    id,
+    name: id,
+    createdAt: 0,
+    updatedAt: 0,
+    formData,
+  });
   const experiments = [
     record("e1", { experiment_id: "SAME" }),
     record("e2", { experiment_id: "SAME" }),
