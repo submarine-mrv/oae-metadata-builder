@@ -87,6 +87,18 @@ describe("cloud status indicator", () => {
     expect(await screen.findByRole("dialog", { name: TITLE })).toBeInTheDocument();
   });
 
+  it("keeps a dismissed conflict closed through the save attempts that report it again", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    await screen.findByRole("dialog", { name: TITLE });
+    closeDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull());
+    act(() => store.set(projectSyncStatusAtom, { state: "pending", message: "Not saved yet." }));
+    act(() => store.set(projectSyncStatusAtom, { state: "syncing" }));
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+  });
+
   it("opens again for a new conflict after the first clears", async () => {
     const store = setup();
     act(() => store.set(projectSyncStatusAtom, conflict()));

@@ -15,17 +15,17 @@ export default function ProjectSyncIndicator() {
   const [conflict, setConflict] = useState<{ projectId: string; message: string } | null>(null);
   const conflictProjectId = status.state === "error" ? status.projectId : undefined;
   const conflictMessage = status.state === "error" ? status.message : "";
-  // The project whose conflict was last opened automatically; cleared once the conflict clears.
+  // The project whose conflict was last opened automatically. Edits retry the save and report
+  // the conflict again, so only a successful save or a reset clears it.
   const autoOpened = useRef<string | undefined>(undefined);
+  const settled = status.state === "synced" || status.state === "disabled";
   useEffect(() => {
-    if (!conflictProjectId) {
-      autoOpened.current = undefined;
-      return;
-    }
+    if (settled) autoOpened.current = undefined;
+    if (!conflictProjectId) return;
     if (autoOpened.current === conflictProjectId) return;
     autoOpened.current = conflictProjectId;
     setConflict({ projectId: conflictProjectId, message: conflictMessage });
-  }, [conflictProjectId, conflictMessage]);
+  }, [conflictProjectId, conflictMessage, settled]);
   if (!authEnabled || authProvider !== "supabase" || !user) return null;
 
   const failed = status.state === "error";
