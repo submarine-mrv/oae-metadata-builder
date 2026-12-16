@@ -201,4 +201,12 @@ describe("ShareProjectModal", () => {
     expect(screen.getByLabelText("Add by email")).toBeEnabled();
     expect(screen.getByRole("button", { name: "Add" })).not.toHaveAttribute("data-loading");
   });
+
+  it("disables other member actions until a pending change finishes", async () => {
+    members.setRole.mockReturnValueOnce(new Promise(() => {}));
+    renderModal(true);
+    await memberAction("bob@example.com", "Viewer");
+    fireEvent.click(await screen.findByRole("button", { name: "Role for pending@example.com" }));
+    expect(await screen.findByRole("menuitem", { name: "Remove access" })).toBeDisabled();
+  });
 });

@@ -261,6 +261,7 @@ export default function ShareProjectModal({
                       <Menu.Dropdown>
                         {ROLE_OPTIONS.map((option) => (
                           <Menu.Item
+                            disabled={busy !== null}
                             key={option.value}
                             leftSection={
                               <IconCheck
@@ -283,6 +284,7 @@ export default function ShareProjectModal({
                         <Menu.Divider />
                         {member.status === "pending" && (
                           <Menu.Item
+                            disabled={busy !== null}
                             leftSection={<Box w={14} />}
                             onClick={() => void resend(member)}
                           >
@@ -290,6 +292,7 @@ export default function ShareProjectModal({
                           </Menu.Item>
                         )}
                         <Menu.Item
+                          disabled={busy !== null}
                           color="red"
                           leftSection={<Box w={14} />}
                           onClick={() =>
