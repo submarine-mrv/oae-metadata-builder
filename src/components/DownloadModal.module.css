@@ -82,3 +82,8 @@
   flex: none;
   background: var(--mantine-color-coral-4);
 }
+
+/* Mantine's scroll content grows to fit long names; hold it to the dialog so they truncate. */
+.content {
+  min-width: 0 !important;
+}

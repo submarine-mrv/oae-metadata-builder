@@ -7,6 +7,7 @@ import {
   type ExportSelection,
 } from "@/utils/exportSelection";
 import {
+  branchState,
   buildExportTree,
   type ExportBranch,
   exportedIds,
@@ -95,15 +96,11 @@ export function useDownloadModal({
     const next = takeSnapshot(data);
     const scope = getScope();
     const defaults = defaultExportSelection(scope, data.experiments, data.datasets);
-    // Away from the overview, only the branch holding the page's record starts open.
+    // A branch starts open only when it has datasets and something in it is ticked.
     const closed = new Set<string>();
-    if (scope.page !== "all") {
-      for (const branch of next.tree) {
-        const holdsDefault =
-          (branch.kind === "experiment" && defaults.experimentIds.includes(branch.experiment.id)) ||
-          branch.datasets.some((d) => defaults.datasetIds.includes(d.id));
-        if (!holdsDefault) closed.add(branchKey(branch));
-      }
+    for (const branch of next.tree) {
+      const open = branch.datasets.length > 0 && branchState(branch, defaults) !== "none";
+      if (!open) closed.add(branchKey(branch));
     }
     setSnapshot(next);
     setSelection(defaults);
