@@ -1,18 +1,19 @@
 import {
-  ActionIcon,
   Alert,
   Badge,
+  Box,
   Button,
+  Divider,
   Group,
   Loader,
+  Menu,
   Modal,
   Select,
   Stack,
   Text,
   TextInput,
-  Tooltip,
 } from "@mantine/core";
-import { IconLink, IconMailForward, IconX } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown, IconLink } from "@tabler/icons-react";
 import { useStore } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/useAuth";
@@ -153,124 +154,20 @@ export default function ShareProjectModal({
     onLeft();
   };
 
+  const roleLabel = (role: string) =>
+    role === "owner" ? "Owner" : role === "editor" ? "Editor" : "Viewer";
+
   return (
     <Modal opened onClose={onClose} title={isOwner ? "Share project" : "Shared project"}>
       <Stack>
-        <Group justify="space-between" wrap="nowrap">
-          <Text size="sm" c="dimmed">
-            Only people on this project can open its link.
-          </Text>
-          <Button
-            className="shrink-0"
-            variant="light"
-            size="xs"
-            leftSection={<IconLink size={14} />}
-            onClick={() => copyLink("overview", projectId)}
-          >
-            Copy link
-          </Button>
-        </Group>
-        {members === null && !error ? (
-          <Loader size="sm" aria-label="Loading people" />
-        ) : (
-          <Stack gap="xs">
-            {members?.map((member) => (
-              <Group key={member.userId} justify="space-between" wrap="nowrap">
-                <Stack gap={0} className="min-w-0">
-                  <Group gap={6} wrap="nowrap" className="min-w-0">
-                    <Text size="sm" truncate>
-                      {member.email}
-                      {member.userId === user?.id ? " (you)" : ""}
-                    </Text>
-                    {member.status === "pending" && (
-                      <Badge
-                        size="sm"
-                        variant="light"
-                        color="yellow"
-                        className="shrink-0"
-                        title={
-                          member.lastInvitedAt
-                            ? `Invited ${formatRelativeTime(Date.parse(member.lastInvitedAt))}`
-                            : undefined
-                        }
-                      >
-                        Pending
-                      </Badge>
-                    )}
-                  </Group>
-                </Stack>
-                {member.role === "owner" ? (
-                  <Text size="sm" c="dimmed">
-                    Owner
-                  </Text>
-                ) : isOwner ? (
-                  <Group gap={4} wrap="nowrap">
-                    {member.status === "pending" && (
-                      <Tooltip label="Resend invitation">
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          aria-label={`Resend invitation to ${member.email}`}
-                          disabled={busy}
-                          onClick={() => void resend(member)}
-                        >
-                          <IconMailForward size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                    )}
-                    <Select
-                      size="xs"
-                      w={110}
-                      aria-label={`Role for ${member.email}`}
-                      data={ROLE_OPTIONS}
-                      value={member.role}
-                      allowDeselect={false}
-                      disabled={busy}
-                      onChange={(value) => {
-                        if (value === "editor" || value === "viewer") {
-                          void run((client) => client.setRole(projectId, member.userId, value));
-                        }
-                      }}
-                    />
-                    <Tooltip label="Remove">
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={`Remove ${member.email}`}
-                        disabled={busy}
-                        onClick={() =>
-                          void run((client) => client.remove(projectId, member.userId))
-                        }
-                      >
-                        <IconX size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Group>
-                ) : (
-                  <Text size="sm" c="dimmed">
-                    {member.role === "editor" ? "Editor" : "Viewer"}
-                  </Text>
-                )}
-              </Group>
-            ))}
-          </Stack>
-        )}
-
-        {error && <Alert color="red">{error}</Alert>}
-        {notice && (
-          <Text size="sm" c="green.8" role="status">
-            {notice}
-          </Text>
-        )}
-
-        {isOwner ? (
+        {isOwner && (
           <Stack gap={4}>
             <Group align="flex-end" wrap="wrap" gap="xs">
               <TextInput
                 // Wraps role and Add onto their own line on narrow screens.
                 style={{ flex: "1 1 10rem" }}
-                label="Add by email"
-                placeholder="name@example.com"
+                aria-label="Add by email"
+                placeholder="Add people by email"
                 value={email}
                 disabled={busy}
                 onChange={(event) => setEmail(event.currentTarget.value)}
@@ -300,13 +197,142 @@ export default function ShareProjectModal({
               create one.
             </Text>
           </Stack>
-        ) : (
-          <Group justify="flex-end">
-            <Button variant="light" color="red" onClick={() => void leave()} loading={busy}>
+        )}
+        {error && <Alert color="red">{error}</Alert>}
+        {notice && (
+          <Text size="sm" c="green.8" role="status">
+            {notice}
+          </Text>
+        )}
+
+        <Stack gap="xs">
+          <Text size="sm" fw={500}>
+            People with access
+          </Text>
+          {members === null && !error ? (
+            <Loader size="sm" aria-label="Loading people" />
+          ) : (
+            members?.map((member) => (
+              <Group key={member.userId} justify="space-between" wrap="nowrap" mih={30}>
+                <Group gap={6} wrap="nowrap" className="min-w-0">
+                  <Text size="sm" truncate>
+                    {member.email}
+                    {member.userId === user?.id ? " (you)" : ""}
+                  </Text>
+                  {member.status === "pending" && (
+                    <Badge
+                      size="sm"
+                      variant="light"
+                      color="yellow"
+                      className="shrink-0"
+                      title={
+                        member.lastInvitedAt
+                          ? `Invited ${formatRelativeTime(Date.parse(member.lastInvitedAt))}`
+                          : undefined
+                      }
+                    >
+                      Pending
+                    </Badge>
+                  )}
+                </Group>
+                {/* One right-hand column: the role menu, or the role as text. */}
+                <Box className="shrink-0" w={96} ta="right">
+                  {isOwner && member.role !== "owner" ? (
+                    <Menu position="bottom-end" shadow="md" withinPortal>
+                      <Menu.Target>
+                        <Button
+                          variant="subtle"
+                          color="gray"
+                          size="compact-sm"
+                          disabled={busy}
+                          rightSection={<IconChevronDown size={14} />}
+                          aria-label={`Role for ${member.email}`}
+                        >
+                          {roleLabel(member.role)}
+                        </Button>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        {ROLE_OPTIONS.map((option) => (
+                          <Menu.Item
+                            key={option.value}
+                            leftSection={
+                              <IconCheck
+                                size={14}
+                                style={{ opacity: member.role === option.value ? 1 : 0 }}
+                              />
+                            }
+                            onClick={() => {
+                              const value = option.value as "editor" | "viewer";
+                              if (value !== member.role) {
+                                void run((client) =>
+                                  client.setRole(projectId, member.userId, value),
+                                );
+                              }
+                            }}
+                          >
+                            {option.label}
+                          </Menu.Item>
+                        ))}
+                        <Menu.Divider />
+                        {member.status === "pending" && (
+                          <Menu.Item
+                            leftSection={<Box w={14} />}
+                            onClick={() => void resend(member)}
+                          >
+                            Resend invitation
+                          </Menu.Item>
+                        )}
+                        <Menu.Item
+                          color="red"
+                          leftSection={<Box w={14} />}
+                          onClick={() =>
+                            void run((client) => client.remove(projectId, member.userId))
+                          }
+                        >
+                          Remove access
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                  ) : (
+                    <Text size="sm" c="dimmed" pr={isOwner ? 30 : 0}>
+                      {roleLabel(member.role)}
+                    </Text>
+                  )}
+                </Box>
+              </Group>
+            ))
+          )}
+        </Stack>
+
+        <Divider />
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+            <Button
+              className="shrink-0"
+              variant="default"
+              size="xs"
+              leftSection={<IconLink size={14} />}
+              onClick={() => copyLink("overview", projectId)}
+            >
+              Copy link
+            </Button>
+            <Text size="xs" c="dimmed">
+              Only people on this project can open it.
+            </Text>
+          </Group>
+          {!isOwner && (
+            <Button
+              variant="subtle"
+              color="red"
+              size="xs"
+              className="shrink-0"
+              onClick={() => void leave()}
+              loading={busy}
+            >
               Leave project
             </Button>
-          </Group>
-        )}
+          )}
+        </Group>
       </Stack>
     </Modal>
   );

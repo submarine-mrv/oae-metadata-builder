@@ -32,13 +32,19 @@ function renderModal(isOwner: boolean) {
   const onClose = vi.fn();
   const onLeft = vi.fn();
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Provider store={createStore()}>
         <ShareProjectModal projectId="p" isOwner={isOwner} onClose={onClose} onLeft={onLeft} />
       </Provider>
     </MantineProvider>,
   );
   return { onClose, onLeft };
+}
+
+/** Opens a member's role menu and picks an item from it. */
+async function memberAction(email: string, item: string) {
+  fireEvent.click(await screen.findByRole("button", { name: `Role for ${email}` }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
 async function add(email: string) {
@@ -103,9 +109,7 @@ describe("ShareProjectModal", () => {
 
   it("confirms a resent invitation", async () => {
     renderModal(true);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Resend invitation to pending@example.com" }),
-    );
+    await memberAction("pending@example.com", "Resend invitation");
     expect(
       await screen.findByText("Invitation resent to pending@example.com."),
     ).toBeInTheDocument();
@@ -126,12 +130,29 @@ describe("ShareProjectModal", () => {
     expect(await screen.findByRole("dialog", { name: "Shared project" })).toBeInTheDocument();
   });
 
+  it("offers resend only for pending people", async () => {
+    renderModal(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Role for bob@example.com" }));
+    await screen.findByRole("menuitem", { name: "Remove access" });
+    expect(screen.queryByRole("menuitem", { name: "Resend invitation" })).toBeNull();
+  });
+
+  it("changes a member's role from their menu", async () => {
+    renderModal(true);
+    await memberAction("bob@example.com", "Viewer");
+    await waitFor(() => expect(members.setRole).toHaveBeenCalledWith("p", "b1", "viewer"));
+  });
+
+  it("shows the owner's role as text in the role column", async () => {
+    renderModal(true);
+    expect(await screen.findByText("Owner")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Role for owner@example.com" })).toBeNull();
+  });
+
   it("shows pending people with a resend control", async () => {
     renderModal(true);
     expect(await screen.findByText("Pending")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Resend invitation to pending@example.com" }),
-    );
+    await memberAction("pending@example.com", "Resend invitation");
     await waitFor(() => expect(members.resend).toHaveBeenCalledWith("p", "p1"));
     await waitFor(() => expect(members.list).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -142,9 +163,7 @@ describe("ShareProjectModal", () => {
       Object.assign(new Error("Wait before resending"), { code: "cooldown" }),
     );
     renderModal(true);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Resend invitation to pending@example.com" }),
-    );
+    await memberAction("pending@example.com", "Resend invitation");
     expect(
       await screen.findByText("Please wait a minute before resending this invitation."),
     ).toBeInTheDocument();
@@ -152,7 +171,7 @@ describe("ShareProjectModal", () => {
 
   it("removes members by user ID", async () => {
     renderModal(true);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove bob@example.com" }));
+    await memberAction("bob@example.com", "Remove access");
     await waitFor(() => expect(members.remove).toHaveBeenCalledWith("p", "b1"));
   });
 
@@ -160,7 +179,8 @@ describe("ShareProjectModal", () => {
     const { onLeft } = renderModal(false);
     expect(await screen.findByText("me@example.com (you)")).toBeInTheDocument();
     expect(screen.queryByLabelText("Add by email")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Remove|Resend/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Role for/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Editor")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Leave project" }));
     await waitFor(() => expect(members.remove).toHaveBeenCalledWith("p", "u1"));
     await waitFor(() => expect(onLeft).toHaveBeenCalled());

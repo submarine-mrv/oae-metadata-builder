@@ -13,10 +13,14 @@ Guests and the memory auth provider retain browser persistence. Enable with
   a confirmed account gets access at once and no email. Anyone else is created
   as a pending account and emailed an invitation (the `project-members` Edge
   Function in oae-iac); they get access once they accept it. Only the owner sees
-  pending people, marked Pending (hover it for when they were invited), and Resend. A
-  successful add or resend shows a line saying who has access or was invited. If
-  the invitation email can't be sent, the person isn't added and the owner sees an error. Only the owner
-  deletes the project or manages people; members can leave.
+  pending people, marked Pending (hover it for when they were invited). The Share
+  dialog puts the add form first, then "People with access", one row per person
+  with the role on the right. For the owner each role is a menu: Editor, Viewer,
+  Resend invitation (pending only) and Remove access. A successful add or resend
+  shows a line saying who has access or was invited. If the invitation email
+  can't be sent, the person isn't added and the owner sees an error. Copy link
+  sits in the footer. Only the owner deletes the project or manages people;
+  members can leave from the footer.
 - An invited account has no password of its own until it sets one, flagged by
   `invited_at` without `user_metadata.password_set` (`AuthUser.needsPassword`).
   The root route sends it to `/auth/set-password` and cloud sync waits until
