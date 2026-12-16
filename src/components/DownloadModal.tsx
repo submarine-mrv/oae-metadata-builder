@@ -260,9 +260,8 @@ export default function DownloadModal({
   return (
     <Modal opened={opened} onClose={onClose} title="Export metadata" centered size={600}>
       <Text size="sm" c="dimmed" mb="sm">
-        When exporting metadata for upload alongside submission to a data repository, the metadata
-        file should only include the datasets relevant to that submission. Select the datasets that
-        will sit under that DOI so the metadata matches what's published.
+        Uploading metadata to a data repository? Select only the datasets that correspond with that
+        submission or DOI.
       </Text>
       {/* The tree scrolls on its own so the footer stays in view on large projects. */}
       <ScrollArea.Autosize

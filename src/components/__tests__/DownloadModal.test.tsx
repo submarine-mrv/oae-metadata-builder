@@ -101,7 +101,7 @@ describe("DownloadModal", () => {
   it("explains what to include for a repository submission", () => {
     renderDialog();
     expect(
-      screen.getByText(/only include the datasets relevant to that submission/),
+      screen.getByText(/Select only the datasets that correspond with that submission or DOI/),
     ).toBeInTheDocument();
   });
 
