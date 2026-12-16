@@ -95,7 +95,8 @@ export default function ProjectCard({
             {project.experimentCount} experiment{project.experimentCount === 1 ? "" : "s"} ·{" "}
             {project.datasetCount} dataset{project.datasetCount === 1 ? "" : "s"}
           </Text>
-          <Group gap={8} wrap="nowrap" c="dimmed" className="relative z-[1]">
+          {/* Raised above the open button for tooltips, so it opens the project itself. */}
+          <Group gap={8} wrap="nowrap" c="dimmed" className="relative z-[1]" onClick={onOpen}>
             {published && (
               <Tooltip label="Published">
                 <span className="inline-flex" role="img" aria-label="Published">
