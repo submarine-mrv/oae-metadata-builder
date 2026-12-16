@@ -56,6 +56,8 @@ On a cloud project's Overview, **Share** (for owners) or **People** (for other m
 
 While the workspace is empty, the header shows the brand, Import and the menu. Once a project exists it adds the project crumb, the section tabs and Export. Below 1280px the tabs move to a second row, and at 768px and below Import and Export move into the menu.
 
+Export opens a dialog (`DownloadModal`, state in `useDownloadModal`) with a checkbox for the project and for each experiment and dataset. Defaults come from the page Export was opened on (`defaultExportSelection` in `src/utils/exportSelection.ts`): an experiment page ticks that experiment, its datasets and the project; a dataset page ticks that dataset, its experiment and the project; any other page ticks everything. A dataset's experiment is found by its linking metadata, then by the `experiment_id` string. Notes under the list say when a ticked dataset's experiment isn't ticked or a ticked dataset has no experiment; neither blocks the export. The file keeps the usual container format with only the ticked records.
+
 The crumb is `ProjectSwitcher` (`src/components/ProjectSwitcher.tsx`). Its menu lists every project, then "New project" and "All projects…". Entering `/projects` clears the selection and hides project tabs and Export. Picking a project opens its overview, `/projects/<project>`, whose H1 is the project name.
 
 ## Deleting
