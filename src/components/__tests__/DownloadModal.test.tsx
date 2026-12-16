@@ -68,14 +68,12 @@ describe("DownloadModal", () => {
       expect(box(name)).toBeInTheDocument();
     }
     expect(box("Project metadata")).toBeDisabled();
-    expect(screen.getByText("always included")).toBeInTheDocument();
   });
 
   it("locks experiment metadata when a dataset in it is ticked", () => {
     renderDialog({ page: "dataset", id: "d3" });
     expect(box("Control run metadata")).toBeChecked();
     expect(box("Control run metadata")).toBeDisabled();
-    expect(screen.getByText("needed by 1 dataset")).toBeInTheDocument();
   });
 
   it("shows a dash on a branch with some rows ticked", () => {
@@ -94,10 +92,10 @@ describe("DownloadModal", () => {
     expect(screen.getByText("2 of 3")).toBeInTheDocument();
   });
 
-  it("marks records with missing fields", () => {
+  it("marks records with validation errors", () => {
     renderDialog();
     const row = box("Dosing trial A metadata").closest("[data-export-row]") as HTMLElement;
-    expect(within(row).getByText(/\d+ missing/)).toBeInTheDocument();
+    expect(within(row).getByText(/^\d+ validation errors?$/)).toBeInTheDocument();
   });
 
   it("downloads with Download JSON", () => {
@@ -117,5 +115,14 @@ describe("DownloadModal", () => {
     expect(
       screen.getByRole("button", { name: "Download JSON" }).closest("[data-export-tree]"),
     ).toBeNull();
+  });
+
+  it("notes that a download with validation errors is a draft", () => {
+    renderDialog();
+    expect(
+      screen.getByText(
+        "Some records have validation errors. You can still download them as a draft to save your work in progress.",
+      ),
+    ).toBeInTheDocument();
   });
 });

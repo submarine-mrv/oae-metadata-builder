@@ -119,6 +119,16 @@ export function useDownloadModal({
     return `${plural(experimentIds.length, "experiment")}, ${plural(datasetIds.length, "dataset")}`;
   }, [tree, selection]);
 
+  /** Records in the file, the project included, that have validation errors. */
+  const incomplete = useMemo(() => {
+    if (!snapshot) return 0;
+    const { experimentIds, datasetIds } = exportedIds(tree, selection);
+    const withErrors = [...experimentIds, ...datasetIds].filter(
+      (id) => (snapshot.records.get(id)?.missingFields ?? 0) > 0,
+    ).length;
+    return withErrors + (snapshot.project.missingFields > 0 ? 1 : 0);
+  }, [snapshot, tree, selection]);
+
   const status = useCallback(
     (id: string): ExportRecordStatus => snapshot?.records.get(id) ?? { name: "", missingFields: 0 },
     [snapshot],
@@ -139,6 +149,7 @@ export function useDownloadModal({
     collapsed,
     status,
     footer,
+    incomplete,
     openModal,
     closeModal,
     toggleRoot: () => setSelection((current) => toggleRootIn(tree, current)),

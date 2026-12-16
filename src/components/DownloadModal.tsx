@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Alert,
   Badge,
   Button,
   Checkbox,
@@ -10,6 +11,7 @@ import {
   Text,
 } from "@mantine/core";
 import {
+  IconAlertTriangle,
   IconChevronDown,
   IconCircleDashed,
   IconDatabase,
@@ -134,18 +136,12 @@ function Status({ status }: { status: ExportRecordStatus }) {
       <span className={classes.dot} data-missing={status.missingFields > 0 || undefined} />
       {status.missingFields > 0 && (
         <Text size="xs" c="coral.6" style={{ whiteSpace: "nowrap" }}>
-          {status.missingFields} missing
+          {status.missingFields} validation error{status.missingFields === 1 ? "" : "s"}
         </Text>
       )}
     </>
   );
 }
-
-const Note = ({ children }: { children: ReactNode }) => (
-  <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>
-    {children}
-  </Text>
-);
 
 const Count = ({ branch, dialog }: { branch: ExportBranch; dialog: ExportDialogState }) => {
   const { on, total } = branchCounts(branch, dialog.selection);
@@ -226,14 +222,7 @@ function Branch({
             }
             indents={[under, branch.datasets.length ? "branch" : "last"]}
             onToggle={() => dialog.toggleExperimentMetadata(branch)}
-            extra={
-              <>
-                {locks > 0 && (
-                  <Note>needed by {locks === 1 ? "1 dataset" : `${locks} datasets`}</Note>
-                )}
-                <Status status={dialog.status(experiment.id)} />
-              </>
-            }
+            extra={<Status status={dialog.status(experiment.id)} />}
           />
           {datasetRows}
         </>
@@ -271,12 +260,7 @@ export default function DownloadModal({
             icon={<IconFileText size={16} />}
             state="locked"
             indents={[tree.length ? "branch" : "last"]}
-            extra={
-              <>
-                <Note>always included</Note>
-                <Status status={dialog.project} />
-              </>
-            }
+            extra={<Status status={dialog.project} />}
           />
           {tree.map((branch, index) => (
             <Branch
@@ -288,6 +272,20 @@ export default function DownloadModal({
           ))}
         </Stack>
       </ScrollArea.Autosize>
+      {dialog.incomplete > 0 && (
+        <Alert
+          icon={<IconAlertTriangle size={18} />}
+          color="yellow"
+          variant="light"
+          py="sm"
+          mt="md"
+        >
+          <Text size="sm" c="dark.6">
+            Some records have validation errors. You can still download them as a draft to save your
+            work in progress.
+          </Text>
+        </Alert>
+      )}
       <Group
         justify="space-between"
         mt="md"

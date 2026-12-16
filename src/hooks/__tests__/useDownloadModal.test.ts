@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatasetRecord, ExperimentRecord } from "@/types/forms";
 import type { ExportScope } from "@/utils/exportSelection";
+import { publicationProject } from "@/workspace/__tests__/publicationFixtures";
 import { useDownloadModal } from "../useDownloadModal";
 
 const exportMetadata = vi.hoisted(() => vi.fn());
@@ -103,5 +104,16 @@ describe("useDownloadModal", () => {
     expect(view.result.current.collapsed.has("e1")).toBe(true);
     act(() => view.result.current.toggleCollapsed("e1"));
     expect(view.result.current.collapsed.has("e1")).toBe(false);
+  });
+
+  it("counts the records in the file that have validation errors", () => {
+    const view = open({ page: "dataset", id: "d3" });
+    expect(view.result.current.incomplete).toBe(3);
+  });
+
+  it("counts none for a complete project", () => {
+    const { state } = publicationProject();
+    const view = open({ page: "all" }, state as unknown as Data);
+    expect(view.result.current.incomplete).toBe(0);
   });
 });
