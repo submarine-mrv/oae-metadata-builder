@@ -98,6 +98,18 @@ describe("DownloadModal", () => {
     expect(within(row).getByText(/^\d+ validation errors?$/)).toBeInTheDocument();
   });
 
+  it("explains what to include for a repository submission", () => {
+    renderDialog();
+    expect(
+      screen.getByText(/Select only the datasets that correspond with that submission or DOI/),
+    ).toBeInTheDocument();
+  });
+
+  it("puts a record's full name in its title for when it is truncated", () => {
+    renderDialog();
+    expect(screen.getByText("Glider transect")).toHaveAttribute("title", "Glider transect");
+  });
+
   it("marks records with validation errors", () => {
     renderDialog();
     const row = box("Dosing trial A metadata").closest("[data-export-row]") as HTMLElement;

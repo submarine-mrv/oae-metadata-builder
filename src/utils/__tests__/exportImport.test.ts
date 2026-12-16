@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildMetadataDocument } from "../exportImport";
+import { buildMetadataDocument, metadataFilename } from "../exportImport";
 import { getProtocolVersion, getSchemaVersion } from "../schemaViews";
 
 describe("buildMetadataDocument", () => {
@@ -59,5 +59,17 @@ describe("buildMetadataDocument selection by record id", () => {
     const document = buildMetadataDocument({}, experiments, datasets, { experimentIds: [] });
     expect(document.experiments).toEqual([]);
     expect(document.datasets).toHaveLength(2);
+  });
+});
+
+describe("metadataFilename", () => {
+  it("names the file after the project ID, as the protocol recommends", () => {
+    expect(metadataFilename({ project_id: "carbondive_20250805_hvalfjordur" })).toBe(
+      "carbondive_20250805_hvalfjordur_metadata.json",
+    );
+  });
+
+  it("falls back when the project has no ID yet", () => {
+    expect(metadataFilename({})).toBe("project_metadata.json");
   });
 });

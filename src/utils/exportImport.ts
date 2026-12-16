@@ -76,6 +76,11 @@ export function buildMetadataDocument(
   };
 }
 
+/** The protocol's recommended name: the project ID followed by `_metadata`. */
+export function metadataFilename(projectData: DraftProject): string {
+  return `${projectData.project_id || "project"}_metadata.json`;
+}
+
 export function exportMetadata(
   projectData: DraftProject,
   experiments: ExperimentRecord[],
@@ -92,10 +97,7 @@ export function exportMetadata(
   const link = document.createElement("a");
   link.href = url;
 
-  // Generate filename with project_id and timestamp
-  const projectId = projectData.project_id || "project";
-  const timestamp = new Date().toISOString().split("T")[0];
-  link.download = `${projectId}-metadata-${timestamp}.json`;
+  link.download = metadataFilename(projectData);
 
   document.body.appendChild(link);
   link.click();
