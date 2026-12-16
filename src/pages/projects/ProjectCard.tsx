@@ -90,10 +90,14 @@ export default function ProjectCard({
             )}
           </Group>
         </Group>
+        <Text size="xs" c="dimmed">
+          {project.experimentCount} experiment{project.experimentCount === 1 ? "" : "s"} ·{" "}
+          {project.datasetCount} dataset{project.datasetCount === 1 ? "" : "s"}
+        </Text>
+        {/* Status icons sit at the card's bottom right, level with the last line. */}
         <Group justify="space-between" wrap="nowrap" gap="xs">
           <Text size="xs" c="dimmed">
-            {project.experimentCount} experiment{project.experimentCount === 1 ? "" : "s"} ·{" "}
-            {project.datasetCount} dataset{project.datasetCount === 1 ? "" : "s"}
+            Edited {formatRelativeTime(project.updatedAt)}
           </Text>
           {/* Raised above the open button for tooltips, so it opens the project itself. */}
           <Group gap={8} wrap="nowrap" c="dimmed" className="relative z-[1]" onClick={onOpen}>
@@ -120,9 +124,6 @@ export default function ProjectCard({
             )}
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">
-          Edited {formatRelativeTime(project.updatedAt)}
-        </Text>
         {access && !owner && (
           <Text size="xs" c="dimmed" truncate>
             Shared by {access.ownerEmail}
