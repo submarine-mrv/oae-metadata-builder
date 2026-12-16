@@ -24,6 +24,7 @@ import {
   ProjectConflictChangedError,
   projectSyncActionsAtom,
 } from "../syncState";
+import { projectDisplayName } from "../types";
 
 type TextValueProps = { side: DiffSide; heading: string; tone: "local" | "cloud" };
 
@@ -288,6 +289,8 @@ export default function ProjectConflictResolution({
   );
   const activeField = fields[activeIndex];
   const wholeProject = conflicts?.find((conflict) => conflict.scope === "project");
+  // Sync saves every project, so the conflict may not be in the one on screen.
+  const projectLabel = project ? `"${projectDisplayName(project.state)}"` : "this project";
 
   const chooseAll = (choice: ConflictPreference) =>
     setChoices(Object.fromEntries((conflicts ?? []).map((conflict) => [conflict.key, choice])));
@@ -367,8 +370,8 @@ export default function ProjectConflictResolution({
         <div className="border-b border-twilight px-3 pb-3 sm:px-5">
           <Text size="sm" c="dimmed">
             {wholeProject
-              ? "Another person saved changes to this project. Choose which version to keep."
-              : "Another person saved changes to the same items you were editing. Choose which version to keep for each one."}
+              ? `Another person saved changes to ${projectLabel}. Choose which version to keep.`
+              : `Another person saved changes to the same items you were editing in ${projectLabel}. Choose which version to keep for each one.`}
           </Text>
           {fields.length > 1 && isMobile && (
             <div className="mt-3">

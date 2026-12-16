@@ -82,6 +82,11 @@ const apply = () => screen.getByRole("button", { name: "Apply choices" });
 const footer = () => within(screen.getByRole("group", { name: "Conflict actions" }));
 
 describe("project conflict resolution", () => {
+  it("names the project the conflict is in", async () => {
+    setup([nameConflict]);
+    expect(await screen.findByText(/in "Unnamed Project"/)).toBeInTheDocument();
+  });
+
   it("shows each clash and saves an independent choice for each", async () => {
     const { actions, onClose } = setup();
     await screen.findAllByText("0 of 2 chosen");

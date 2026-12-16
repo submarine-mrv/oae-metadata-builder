@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProjectSyncIndicator from "../sync/ProjectSyncIndicator";
@@ -17,8 +17,7 @@ describe("cloud status indicator", () => {
     vi.clearAllMocks();
   });
 
-  function setup() {
-    const store = createStore();
+  function setup(store = createStore()) {
     render(
       <MantineProvider>
         <Provider store={store}>
@@ -96,6 +95,17 @@ describe("cloud status indicator", () => {
     act(() => store.set(projectSyncStatusAtom, { state: "pending", message: "Not saved yet." }));
     act(() => store.set(projectSyncStatusAtom, { state: "syncing" }));
     act(() => store.set(projectSyncStatusAtom, conflict()));
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+  });
+
+  it("keeps a dismissed conflict closed after navigating to another page", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    await screen.findByRole("dialog", { name: TITLE });
+    closeDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull());
+    cleanup();
+    setup(store);
     expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
   });
 
