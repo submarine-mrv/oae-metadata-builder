@@ -13,7 +13,6 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconLink, IconMailForward, IconX } from "@tabler/icons-react";
-import dayjs from "dayjs";
 import { useStore } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/useAuth";
@@ -184,20 +183,21 @@ export default function ShareProjectModal({
                       {member.userId === user?.id ? " (you)" : ""}
                     </Text>
                     {member.status === "pending" && (
-                      <Badge size="xs" variant="light" color="yellow" className="shrink-0">
+                      <Badge
+                        size="sm"
+                        variant="light"
+                        color="yellow"
+                        className="shrink-0"
+                        title={
+                          member.lastInvitedAt
+                            ? `Invited ${formatRelativeTime(Date.parse(member.lastInvitedAt))}`
+                            : undefined
+                        }
+                      >
                         Pending
                       </Badge>
                     )}
                   </Group>
-                  {member.status === "pending" && member.lastInvitedAt && (
-                    <Text
-                      size="xs"
-                      c="dimmed"
-                      title={dayjs(member.lastInvitedAt).format("D MMM YYYY, HH:mm")}
-                    >
-                      Invited {formatRelativeTime(Date.parse(member.lastInvitedAt))}
-                    </Text>
-                  )}
                 </Stack>
                 {member.role === "owner" ? (
                   <Text size="sm" c="dimmed">

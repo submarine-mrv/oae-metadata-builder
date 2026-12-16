@@ -111,10 +111,14 @@ describe("ShareProjectModal", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows when a pending member was invited as relative time", async () => {
+  it("keeps the invite time on the Pending badge's hover title", async () => {
     renderModal(true);
     const expected = `Invited ${formatRelativeTime(Date.parse("2026-09-20T10:00:00Z"))}`;
-    expect(await screen.findByText(expected)).toBeInTheDocument();
+    expect((await screen.findByText("Pending")).closest("[title]")).toHaveAttribute(
+      "title",
+      expected,
+    );
+    expect(screen.queryByText(expected)).toBeNull();
   });
 
   it("titles the dialog for people who don't own the project", async () => {
