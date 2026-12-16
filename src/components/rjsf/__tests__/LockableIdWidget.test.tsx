@@ -2,15 +2,30 @@ import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "@/schema/schema.bundled.json";
 import LockableIdWidget from "../LockableIdWidget";
 
 vi.mock("@/auth/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 
+const availability = vi.hoisted(() => ({ message: null as string | null }));
+vi.mock("@/workspace/useIdAvailability", () => ({
+  useIdAvailability: () => ({ message: availability.message }),
+}));
+
+const TAKEN = "This ID is already in use. Choose a unique ID before publishing.";
+
 const idSchema = schema.$defs.Project.properties.project_id;
 
-function Harness({ initial, onBlur = vi.fn() }: { initial?: string; onBlur?: () => void }) {
+function Harness({
+  initial,
+  onBlur = vi.fn(),
+  rawErrors = [],
+}: {
+  initial?: string;
+  onBlur?: () => void;
+  rawErrors?: string[];
+}) {
   const [value, setValue] = useState<string | undefined>(initial);
   return (
     <MantineProvider>
@@ -25,7 +40,7 @@ function Harness({ initial, onBlur = vi.fn() }: { initial?: string; onBlur?: () 
         onFocus={vi.fn()}
         schema={idSchema}
         uiSchema={{}}
-        rawErrors={[]}
+        rawErrors={rawErrors}
         options={{}}
         registry={{} as any}
       />
@@ -37,6 +52,23 @@ function Harness({ initial, onBlur = vi.fn() }: { initial?: string; onBlur?: () 
 const input = () => screen.getByRole("textbox") as HTMLInputElement;
 
 describe("LockableIdWidget", () => {
+  beforeEach(() => {
+    availability.message = null;
+  });
+
+  it("shows an availability conflict as the field error", () => {
+    availability.message = TAKEN;
+    render(<Harness initial="PROJ-01" />);
+    expect(input()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(TAKEN)).toBeInTheDocument();
+  });
+
+  it("shows validation errors before the availability message", () => {
+    availability.message = TAKEN;
+    render(<Harness initial="PROJ-01" rawErrors={["must match pattern"]} />);
+    expect(screen.getByText(`must match pattern, ${TAKEN}`)).toBeInTheDocument();
+  });
+
   it("locks a valid ID on blur", async () => {
     const user = userEvent.setup();
     render(<Harness />);

@@ -39,8 +39,8 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - Conditional saves/deletes use the acknowledged hash to reject stale writes.
 - Draft saves accept duplicate project and experiment metadata IDs unchanged.
   `check_metadata_builder_id_availability` checks catalog availability when an
-  ID field loads or loses focus, not on every keystroke. A field advisory explains
-  conflicts without blocking edits or sync and offers Recheck ID for those warnings.
+  ID field loads or loses focus, not on every keystroke. A conflict shows as a red
+  field error after any validation errors, without blocking edits or sync.
   Request failures are logged to the browser console, not shown in the form.
   At publication, the database enforces one case-insensitive namespace for project and experiment IDs.
   Drafts do not reserve names, so an available ID may be claimed before publication.
