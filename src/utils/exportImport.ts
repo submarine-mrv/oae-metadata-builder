@@ -24,6 +24,9 @@ function asImportRecord(raw: unknown): Record<string, unknown> {
 export interface ExportOptions {
   /** Which sections to include in the export. Defaults to all sections. */
   selectedSections?: string[];
+  /** Record ids to include; omitted means every record. */
+  experimentIds?: string[];
+  datasetIds?: string[];
 }
 
 /**
@@ -36,14 +39,14 @@ export interface ExportOptions {
  * - datasets: array of Dataset objects (top-level)
  *
  * @param projectData - Project form data
- * @param experiments - Array of experiment states
- * @param datasets - Array of dataset states
+ * @param allExperiments - Array of experiment states
+ * @param allDatasets - Array of dataset states
  * @param options - Export options including section selection
  */
 export function buildMetadataDocument(
   projectData: DraftProject,
-  experiments: ExperimentRecord[],
-  datasets: DatasetRecord[],
+  allExperiments: ExperimentRecord[],
+  allDatasets: DatasetRecord[],
   options?: ExportOptions,
 ): ExportContainer {
   // Determine which sections to include (default to all)
@@ -53,6 +56,14 @@ export function buildMetadataDocument(
   const includeDatasets = selectedSections.includes("dataset");
 
   const cleanedProjectData = includeProject ? projectData : {};
+  const experimentIds = options?.experimentIds;
+  const datasetIds = options?.datasetIds;
+  const experiments = experimentIds
+    ? allExperiments.filter((experiment) => experimentIds.includes(experiment.id))
+    : allExperiments;
+  const datasets = datasetIds
+    ? allDatasets.filter((dataset) => datasetIds.includes(dataset.id))
+    : allDatasets;
 
   // Build Container object matching schema structure
   return {
@@ -63,6 +74,11 @@ export function buildMetadataDocument(
     experiments: includeExperiments ? experiments.map((exp) => exp.formData) : [],
     datasets: includeDatasets ? datasets.map((ds) => ds.formData) : [],
   };
+}
+
+/** The protocol's recommended name: the project ID followed by `_metadata`. */
+export function metadataFilename(projectData: DraftProject): string {
+  return `${projectData.project_id || "project"}_metadata.json`;
 }
 
 export function exportMetadata(
@@ -81,10 +97,7 @@ export function exportMetadata(
   const link = document.createElement("a");
   link.href = url;
 
-  // Generate filename with project_id and timestamp
-  const projectId = projectData.project_id || "project";
-  const timestamp = new Date().toISOString().split("T")[0];
-  link.download = `${projectId}-metadata-${timestamp}.json`;
+  link.download = metadataFilename(projectData);
 
   document.body.appendChild(link);
   link.click();

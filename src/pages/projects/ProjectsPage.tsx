@@ -1,10 +1,13 @@
 import { Alert, Button, Container, Group, SimpleGrid, Stack, Title } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { IconFileImport, IconPlus } from "@tabler/icons-react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 import { authEnabled, authProvider } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import AppLayout from "@/components/AppLayout";
+import ImportFlow from "@/components/ImportFlow";
+import { useImportFlow } from "@/hooks/useImportFlow";
+import { hdrOpt } from "@/spike/hdrOpt";
 import { createProjectAtom, switchProjectAtom } from "@/state/actions";
 import { type ProjectSummary, projectSummariesAtom } from "@/state/atoms";
 import { useEntityNavigate } from "@/workspace/useEntityNavigate";
@@ -14,6 +17,7 @@ import ProjectCard from "./ProjectCard";
 
 export default function ProjectsPage() {
   const projects = useAtomValue(projectSummariesAtom);
+  const importFlow = useImportFlow();
   const switchProject = useSetAtom(switchProjectAtom);
   const createProject = useSetAtom(createProjectAtom);
   const goTo = useEntityNavigate();
@@ -83,9 +87,25 @@ export default function ProjectsPage() {
         <Stack gap="lg">
           <Group justify="space-between">
             <Title order={1}>Projects</Title>
-            <Button leftSection={<IconPlus size={16} />} onClick={newProject}>
-              New project
-            </Button>
+            {hdrOpt === "today" && (
+              <Button leftSection={<IconPlus size={16} />} onClick={newProject}>
+                New project
+              </Button>
+            )}
+            {(hdrOpt === "B" || hdrOpt === "C") && (
+              <Group gap="xs">
+                <Button
+                  variant="default"
+                  leftSection={<IconFileImport size={16} />}
+                  onClick={importFlow.openFilePicker}
+                >
+                  Import from file
+                </Button>
+                <Button leftSection={<IconPlus size={16} />} onClick={newProject}>
+                  New project
+                </Button>
+              </Group>
+            )}
           </Group>
           {currentPublications?.error && (
             <Alert color="red" title="Publication status unavailable">
@@ -112,6 +132,7 @@ export default function ProjectsPage() {
         </Stack>
       </Container>
 
+      <ImportFlow flow={importFlow} />
       <DeleteProjectModal
         project={pendingDelete}
         onConfirm={confirmDelete}

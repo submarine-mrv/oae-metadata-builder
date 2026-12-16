@@ -16,11 +16,11 @@ import {
   IconCircleCheck,
   IconCopy,
   IconDatabase,
+  IconDownload,
   IconFlask,
   IconFolder,
   IconPlus,
   IconTrash,
-  IconUsers,
 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -30,6 +30,8 @@ import { authEnabled, authProvider } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import AppLayout from "@/components/AppLayout";
 import DeleteProjectModal from "@/pages/projects/DeleteProjectModal";
+import { requestExport } from "@/spike/exportRequest";
+import { hdrOpt } from "@/spike/hdrOpt";
 import {
   addDatasetAtom,
   addExperimentAtom,
@@ -46,9 +48,9 @@ import {
   projectNameAtom,
   projectSummariesAtom,
 } from "@/state/atoms";
+import { linkedExperiment } from "@/utils/exportSelection";
 import { formStatus } from "@/utils/formStatus";
 import { validateDataset, validateExperiment, validateProject } from "@/utils/validation";
-import ProjectPublicationControl from "@/workspace/ProjectPublicationControl";
 import { useEntityNavigate } from "@/workspace/useEntityNavigate";
 import {
   isProjectOwner,
@@ -56,6 +58,7 @@ import {
   useActiveProjectAccess,
 } from "@/workspace/useProjectAccess";
 import { useProjectTransition } from "@/workspace/useProjectTransition";
+import ProjectBar from "./ProjectBar";
 import ShareProjectModal from "./ShareProjectModal";
 
 export default function OverviewPage() {
@@ -160,19 +163,8 @@ export default function OverviewPage() {
     duplicateDataset(id);
   };
 
-  // Helper to find linked experiment for a dataset
-  const getLinkedExperiment = (dataset: (typeof datasets)[number]) => {
-    // First check linking metadata
-    if (dataset.linking?.linkedExperimentInternalId) {
-      return experiments.find((e) => e.id === dataset.linking?.linkedExperimentInternalId);
-    }
-    // Fallback: match by experiment_id string
-    const expId = dataset.formData.experiment_id;
-    if (expId) {
-      return experiments.find((e) => e.formData.experiment_id === expId);
-    }
-    return null;
-  };
+  const getLinkedExperiment = (dataset: (typeof datasets)[number]) =>
+    linkedExperiment(dataset, experiments);
 
   const getCompletionColor = (percentage: number) => {
     if (percentage === 0) return "gray";
@@ -207,12 +199,14 @@ export default function OverviewPage() {
     <AppLayout>
       <Container size="lg" py="xl">
         <Stack gap="xl">
-          <div>
-            <Title order={1} lineClamp={1}>
-              {projectName}
-            </Title>
-            <ProjectPublicationControl onPublishedChange={onPublishedChange} />
-          </div>
+          <ProjectBar
+            name={projectName}
+            projectId={projectData.project_id}
+            access={access}
+            signedIn={!!user}
+            onShare={() => setSharing(true)}
+            onPublishedChange={onPublishedChange}
+          />
 
           <div>
             <Group justify="space-between" mb="md">
@@ -265,19 +259,6 @@ export default function OverviewPage() {
                     </div>
                   </Group>
                   <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-                    {user && access && (
-                      <Button
-                        variant="subtle"
-                        size="xs"
-                        leftSection={<IconUsers size={16} />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSharing(true);
-                        }}
-                      >
-                        {isOwner ? "Share" : "People"}
-                      </Button>
-                    )}
                     {isOwner && (
                       <Tooltip label={deleteDisabledReason ?? "Delete project"}>
                         <span
@@ -377,28 +358,49 @@ export default function OverviewPage() {
                               />
                             )}
                           </Group>
-                          {canEdit && (
+                          {(canEdit || hdrOpt === "B") && (
                             <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
-                              <ActionIcon
-                                variant="subtle"
-                                color="gray"
-                                size="md"
-                                title="Duplicate experiment"
-                                aria-label="Duplicate experiment"
-                                onClick={(e) => handleDuplicateExperiment(experiment.id, e)}
-                              >
-                                <IconCopy size={16} />
-                              </ActionIcon>
-                              <ActionIcon
-                                variant="subtle"
-                                color="red"
-                                size="md"
-                                title="Delete experiment"
-                                aria-label="Delete experiment"
-                                onClick={(e) => handleDeleteExperiment(experiment.id, e)}
-                              >
-                                <IconTrash size={16} />
-                              </ActionIcon>
+                              {hdrOpt === "B" && (
+                                <Tooltip label="Export experiment" withArrow>
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="gray"
+                                    size="md"
+                                    aria-label="Export experiment"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      requestExport({ page: "experiment", id: experiment.id });
+                                    }}
+                                  >
+                                    <IconDownload size={16} />
+                                  </ActionIcon>
+                                </Tooltip>
+                              )}
+                              {canEdit && (
+                                <>
+                                  <Tooltip label="Duplicate experiment" withArrow>
+                                    <ActionIcon
+                                      variant="subtle"
+                                      color="gray"
+                                      size="md"
+                                      aria-label="Duplicate experiment"
+                                      onClick={(e) => handleDuplicateExperiment(experiment.id, e)}
+                                    >
+                                      <IconCopy size={16} />
+                                    </ActionIcon>
+                                  </Tooltip>
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="red"
+                                    size="md"
+                                    title="Delete experiment"
+                                    aria-label="Delete experiment"
+                                    onClick={(e) => handleDeleteExperiment(experiment.id, e)}
+                                  >
+                                    <IconTrash size={16} />
+                                  </ActionIcon>
+                                </>
+                              )}
                             </Group>
                           )}
                         </Group>
@@ -503,28 +505,49 @@ export default function OverviewPage() {
                               />
                             )}
                           </Group>
-                          {canEdit && (
+                          {(canEdit || hdrOpt === "B") && (
                             <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
-                              <ActionIcon
-                                variant="subtle"
-                                color="gray"
-                                size="md"
-                                title="Duplicate dataset"
-                                aria-label="Duplicate dataset"
-                                onClick={(e) => handleDuplicateDataset(dataset.id, e)}
-                              >
-                                <IconCopy size={16} />
-                              </ActionIcon>
-                              <ActionIcon
-                                variant="subtle"
-                                color="red"
-                                size="md"
-                                title="Delete dataset"
-                                aria-label="Delete dataset"
-                                onClick={(e) => handleDeleteDataset(dataset.id, e)}
-                              >
-                                <IconTrash size={16} />
-                              </ActionIcon>
+                              {hdrOpt === "B" && (
+                                <Tooltip label="Export dataset" withArrow>
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="gray"
+                                    size="md"
+                                    aria-label="Export dataset"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      requestExport({ page: "dataset", id: dataset.id });
+                                    }}
+                                  >
+                                    <IconDownload size={16} />
+                                  </ActionIcon>
+                                </Tooltip>
+                              )}
+                              {canEdit && (
+                                <>
+                                  <Tooltip label="Duplicate dataset" withArrow>
+                                    <ActionIcon
+                                      variant="subtle"
+                                      color="gray"
+                                      size="md"
+                                      aria-label="Duplicate dataset"
+                                      onClick={(e) => handleDuplicateDataset(dataset.id, e)}
+                                    >
+                                      <IconCopy size={16} />
+                                    </ActionIcon>
+                                  </Tooltip>
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="red"
+                                    size="md"
+                                    title="Delete dataset"
+                                    aria-label="Delete dataset"
+                                    onClick={(e) => handleDeleteDataset(dataset.id, e)}
+                                  >
+                                    <IconTrash size={16} />
+                                  </ActionIcon>
+                                </>
+                              )}
                             </Group>
                           )}
                         </Group>

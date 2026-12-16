@@ -1,0 +1,12 @@
+/* Press the split button as one piece: Mantine moves each part on its own. */
+.split :global(.mantine-active):active {
+  transform: none;
+}
+
+.split:has(:global(.mantine-active):active) {
+  transform: translateY(calc(0.0625rem * var(--mantine-scale)));
+}
+
+.caret {
+  border-left: 1px solid rgb(255 255 255 / 0.3);
+}
