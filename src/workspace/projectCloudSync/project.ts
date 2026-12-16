@@ -446,6 +446,12 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
         continue;
       }
       const { project: remote, hash } = row;
+      const remoteProject: RemoteProject = {
+        project: remote,
+        hash,
+        rows: row.rows,
+        schemaVersion: row.schemaVersion,
+      };
       seen.add(remote.id);
       const known = acknowledged.get(remote.id);
       if (known?.hash === hash) continue;
@@ -453,7 +459,7 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
       if (!known) {
         if (!local) {
           workspace = { ...workspace, projects: [...workspace.projects, remote] };
-          acknowledged.set(remote.id, { project: remote, hash });
+          acknowledged.set(remote.id, remoteProject);
         }
         continue;
       }
@@ -476,7 +482,7 @@ export function startProjectCloudSync(store: AppStore, client: ProjectCloudClien
           project.id === remote.id ? remote : project,
         ),
       };
-      acknowledged.set(remote.id, { project: remote, hash });
+      acknowledged.set(remote.id, remoteProject);
     }
     for (const [id, known] of acknowledged) {
       if (seen.has(id)) continue;

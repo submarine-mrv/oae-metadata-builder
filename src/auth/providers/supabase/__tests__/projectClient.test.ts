@@ -408,6 +408,15 @@ describe("owner-bound project Supabase client", () => {
     });
   });
 
+  it("does not rewrite a project for equivalent build-metadata schema versions", async () => {
+    const edited = { ...project, updatedAt: 200 };
+    await createProjectCloudClient("owner").save(edited, {
+      ...base,
+      schemaVersion: `${V}+dev.test`,
+    });
+    expect(mocks.rpc.mock.calls[0][1]).toMatchObject({ p_replace: false });
+  });
+
   it("retries once as a rewrite when the cloud copy needs upgrading", async () => {
     mocks.rpc
       .mockResolvedValueOnce({

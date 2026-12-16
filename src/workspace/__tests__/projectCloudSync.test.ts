@@ -7,6 +7,7 @@ import {
   type ProjectCloudClient,
   type ProjectSaveResult,
   parseCloudProject,
+  type RemoteProject,
   startProjectCloudSync,
 } from "../projectCloudSync";
 import { WORKSPACE_KEY } from "../storage";
@@ -36,7 +37,9 @@ function deferred<T>() {
 }
 
 function clientWith(projects: ProjectRecord[] = []) {
-  const rows = new Map(projects.map((record) => [record.id, { project: record, hash: record.id }]));
+  const rows = new Map<string, RemoteProject>(
+    projects.map((record) => [record.id, { project: record, hash: record.id }]),
+  );
   let writes = 0;
   const client: ProjectCloudClient = {
     load: vi.fn(async (id?: string) =>
@@ -526,6 +529,33 @@ describe("project cloud synchronization", () => {
       await sync.refresh();
       expect(store.get(workspaceAtom).projects[0].state.projectData.name).toBe("remote");
       expect(sync.hasPendingChanges()).toBe(false);
+    });
+
+    it("keeps row hashes and schema version after applying a remote update", async () => {
+      const { rows, client, store, sync } = await setup();
+      const hashes = { project: "project-hash" };
+      rows.set("one", {
+        project: changedElsewhere("remote"),
+        hash: "remote",
+        rows: hashes,
+        schemaVersion: "0.8.0",
+      });
+      await sync.refresh();
+
+      const remote = store.get(workspaceAtom).projects[0];
+      store.set(workspaceAtom, (workspace) =>
+        updateProject(workspace, "one", {
+          ...remote.state,
+          projectData: { ...remote.state.projectData, description: "local edit" },
+        }),
+      );
+      await sync.flush();
+
+      expect(vi.mocked(client.save).mock.calls[0][1]).toMatchObject({
+        rows: hashes,
+        schemaVersion: "0.8.0",
+        hash: "remote",
+      });
     });
 
     it("leaves a project with unsaved edits for its next save to merge", async () => {

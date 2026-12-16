@@ -5,6 +5,7 @@ import {
   type CloudProject,
   checkProjectVersion,
   cloudChanges,
+  compareSchemaVersions,
   hasChanges,
   PROTOCOL_SCHEMA_VERSION,
   type ProjectAccess,
@@ -173,7 +174,10 @@ export function createProjectCloudClient(userId: string): ProjectCloudClient {
     async save(project, base) {
       checkProjectVersion(project);
       // A copy in an older protocol version is rewritten whole, which upgrades it.
-      const upgrade = base !== null && base.schemaVersion !== PROTOCOL_SCHEMA_VERSION;
+      const upgrade =
+        base !== null &&
+        (base.schemaVersion === undefined ||
+          compareSchemaVersions(base.schemaVersion, PROTOCOL_SCHEMA_VERSION) < 0);
       const send = async (replace: boolean) => {
         const changes = cloudChanges(project, replace ? null : base);
         if (!hasChanges(changes) && base) {

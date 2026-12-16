@@ -1,5 +1,6 @@
 export {
   checkProjectVersion,
+  compareSchemaVersions,
   PROTOCOL_SCHEMA_VERSION,
   ProjectAccessError,
   parseCloudProject,
