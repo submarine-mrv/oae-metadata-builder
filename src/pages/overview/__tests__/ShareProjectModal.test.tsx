@@ -192,4 +192,13 @@ describe("ShareProjectModal", () => {
     await add("x@example.com");
     expect(await screen.findByText("Could not add this person: denied")).toBeInTheDocument();
   });
+
+  it("leaves the add form alone while a role change saves", async () => {
+    members.setRole.mockReturnValueOnce(new Promise(() => {}));
+    renderModal(true);
+    await memberAction("bob@example.com", "Viewer");
+    await waitFor(() => expect(members.setRole).toHaveBeenCalled());
+    expect(screen.getByLabelText("Add by email")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add" })).not.toHaveAttribute("data-loading");
+  });
 });

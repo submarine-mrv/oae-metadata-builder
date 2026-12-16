@@ -65,7 +65,8 @@ export default function ShareProjectModal({
   const [members, setMembers] = useState<ProjectMember[] | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"editor" | "viewer">("editor");
-  const [busy, setBusy] = useState(false);
+  // Which action is saving. Only that action's control shows it, so nothing else flickers.
+  const [busy, setBusy] = useState<"add" | "member" | "leave" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -99,9 +100,12 @@ export default function ShareProjectModal({
    * Runs a change, then reloads the list and checks the project's access again.
    * Returns the change's result, or undefined when it failed.
    */
-  const run = async <T,>(change: (members: MembersClient) => Promise<T>) => {
+  const run = async <T,>(
+    kind: "add" | "member",
+    change: (members: MembersClient) => Promise<T>,
+  ) => {
     if (!client || busy) return undefined;
-    setBusy(true);
+    setBusy(kind);
     setError(null);
     setNotice(null);
     try {
@@ -113,14 +117,14 @@ export default function ShareProjectModal({
       setError(errorMessage(cause, "Could not update this project."));
       return undefined;
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const add = async () => {
     const address = email.trim();
     if (!address) return;
-    const outcome = await run((members) => members.invite(projectId, address, role));
+    const outcome = await run("add", (members) => members.invite(projectId, address, role));
     if (!outcome) return;
     setEmail("");
     setNotice(
@@ -133,20 +137,20 @@ export default function ShareProjectModal({
   };
 
   const resend = async (member: ProjectMember) => {
-    const outcome = await run((members) => members.resend(projectId, member.userId));
+    const outcome = await run("member", (members) => members.resend(projectId, member.userId));
     if (outcome) setNotice(`Invitation resent to ${member.email}.`);
   };
 
   // Leaving ends access, so the member list can't be reloaded afterwards.
   const leave = async () => {
     if (!client || !user || busy) return;
-    setBusy(true);
+    setBusy("leave");
     setError(null);
     try {
       await client.remove(projectId, user.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not leave this project.");
-      setBusy(false);
+      setBusy(null);
       return;
     }
     void store.get(projectSyncActionsAtom)?.refresh();
@@ -169,7 +173,7 @@ export default function ShareProjectModal({
                 aria-label="Add by email"
                 placeholder="Add people by email"
                 value={email}
-                disabled={busy}
+                disabled={busy === "add"}
                 onChange={(event) => setEmail(event.currentTarget.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void add();
@@ -182,12 +186,16 @@ export default function ShareProjectModal({
                   data={ROLE_OPTIONS}
                   value={role}
                   allowDeselect={false}
-                  disabled={busy}
+                  disabled={busy === "add"}
                   onChange={(value) => {
                     if (value === "editor" || value === "viewer") setRole(value);
                   }}
                 />
-                <Button onClick={() => void add()} loading={busy} disabled={!email.trim()}>
+                <Button
+                  onClick={() => void add()}
+                  loading={busy === "add"}
+                  disabled={!email.trim()}
+                >
                   Add
                 </Button>
               </Group>
@@ -244,7 +252,6 @@ export default function ShareProjectModal({
                           variant="subtle"
                           color="gray"
                           size="compact-sm"
-                          disabled={busy}
                           rightSection={<IconChevronDown size={14} />}
                           aria-label={`Role for ${member.email}`}
                         >
@@ -264,7 +271,7 @@ export default function ShareProjectModal({
                             onClick={() => {
                               const value = option.value as "editor" | "viewer";
                               if (value !== member.role) {
-                                void run((client) =>
+                                void run("member", (client) =>
                                   client.setRole(projectId, member.userId, value),
                                 );
                               }
@@ -286,7 +293,7 @@ export default function ShareProjectModal({
                           color="red"
                           leftSection={<Box w={14} />}
                           onClick={() =>
-                            void run((client) => client.remove(projectId, member.userId))
+                            void run("member", (client) => client.remove(projectId, member.userId))
                           }
                         >
                           Remove access
@@ -327,7 +334,7 @@ export default function ShareProjectModal({
               size="xs"
               className="shrink-0"
               onClick={() => void leave()}
-              loading={busy}
+              loading={busy === "leave"}
             >
               Leave project
             </Button>

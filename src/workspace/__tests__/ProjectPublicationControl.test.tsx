@@ -419,4 +419,27 @@ describe("explicit project publication", () => {
       screen.getByText(/This replaces the published version of the whole project, with its/),
     ).toBeInTheDocument();
   });
+
+  it("keeps the Publish updates button steady while the dialog rechecks status", async () => {
+    const original = publicationProject();
+    const edited = structuredClone(original);
+    edited.state.projectData.description = "Changed";
+    mocks.status
+      .mockResolvedValueOnce(publishedStatus(original))
+      .mockReturnValue(new Promise(() => {}));
+    setup(edited);
+    fireEvent.click(await screen.findByRole("button", { name: "Publish updates" }));
+    await waitFor(() => expect(mocks.status).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("button", { name: "Publish updates", hidden: true })).toBeEnabled();
+  });
+
+  it("keeps reporting the known status to its parent while rechecking", async () => {
+    const status = publishedStatus();
+    mocks.status.mockResolvedValueOnce(status).mockReturnValue(new Promise(() => {}));
+    const { onStatusChange } = setup();
+    await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(status));
+    await chooseUnpublish();
+    await waitFor(() => expect(mocks.status).toHaveBeenCalledTimes(2));
+    expect(onStatusChange).toHaveBeenLastCalledWith(status);
+  });
 });

@@ -69,6 +69,8 @@ function PublicationControl({
   const [client, setClient] = useState<PublicationClient | null>(null);
   const [status, setStatus] = useState<ProjectPublicationStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  // False until the first check finishes. A recheck keeps showing what is already known.
+  const [checked, setChecked] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [review, setReview] = useState<ProjectRecord | null>(null);
@@ -97,9 +99,10 @@ function PublicationControl({
   const reviewUnchanged = review !== null && matchesPublication(review);
 
   useEffect(() => {
-    onPublishedChange?.(loading || statusError ? null : (status?.published ?? false));
-    onStatusChange?.(loading || statusError ? null : status);
-  }, [loading, statusError, status, onPublishedChange, onStatusChange]);
+    const known = checked && !statusError;
+    onPublishedChange?.(known ? (status?.published ?? false) : null);
+    onStatusChange?.(known ? status : null);
+  }, [checked, statusError, status, onPublishedChange, onStatusChange]);
 
   const loadStatus = useCallback(
     async (target: PublicationClient) => {
@@ -114,7 +117,10 @@ function PublicationControl({
           setStatusError(error instanceof Error ? error.message : "Could not check publication.");
         }
       } finally {
-        if (mounted.current && revision === request.current) setLoading(false);
+        if (mounted.current && revision === request.current) {
+          setLoading(false);
+          setChecked(true);
+        }
       }
     },
     [sourceProjectId],
@@ -134,6 +140,7 @@ function PublicationControl({
         if (!cancelled) {
           setStatusError(error instanceof Error ? error.message : "Could not load publication.");
           setLoading(false);
+          setChecked(true);
         }
       });
     return () => {
@@ -207,7 +214,7 @@ function PublicationControl({
   };
 
   const blockers = review && mode === "publish" ? publicationBlockers(review) : [];
-  const buttonState: PublishButtonState = loading
+  const buttonState: PublishButtonState = !checked
     ? "loading"
     : statusError
       ? "error"
