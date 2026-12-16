@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DatasetRecord, ExperimentRecord } from "@/types/forms";
-import {
-  defaultExportSelection,
-  exportScopeFromPath,
-  linkedExperiment,
-  orphanedDatasets,
-  unlinkedDatasets,
-} from "../exportSelection";
+import { defaultExportSelection, exportScopeFromPath, linkedExperiment } from "../exportSelection";
 
 const experiment = (id: string, experimentId: string): ExperimentRecord =>
   ({
@@ -44,7 +38,6 @@ const d4 = dataset("d4");
 const experiments = [e1, e2, e3];
 const datasets = [d1, d2, d3, d4];
 const everything = {
-  project: true,
   experimentIds: ["e1", "e2", "e3"],
   datasetIds: ["d1", "d2", "d3", "d4"],
 };
@@ -71,7 +64,6 @@ describe("defaultExportSelection", () => {
   it("selects an experiment, its datasets and the project", () => {
     expect(defaultExportSelection({ page: "experiment", id: "e1" }, experiments, datasets)).toEqual(
       {
-        project: true,
         experimentIds: ["e1"],
         datasetIds: ["d1", "d2"],
       },
@@ -84,17 +76,15 @@ describe("defaultExportSelection", () => {
     ).toEqual([]);
   });
 
-  it("selects a dataset, its experiment and the project", () => {
+  it("selects only the dataset from its page; its experiment comes along through the lock", () => {
     expect(defaultExportSelection({ page: "dataset", id: "d3" }, experiments, datasets)).toEqual({
-      project: true,
-      experimentIds: ["e2"],
+      experimentIds: [],
       datasetIds: ["d3"],
     });
   });
 
-  it("selects a dataset with no experiment and the project", () => {
+  it("selects a dataset with no experiment", () => {
     expect(defaultExportSelection({ page: "dataset", id: "d4" }, experiments, datasets)).toEqual({
-      project: true,
       experimentIds: [],
       datasetIds: ["d4"],
     });
@@ -107,25 +97,6 @@ describe("defaultExportSelection", () => {
     expect(
       defaultExportSelection({ page: "experiment", id: "gone" }, experiments, datasets),
     ).toEqual(everything);
-  });
-});
-
-describe("selection warnings", () => {
-  const selection = (experimentIds: string[], datasetIds: string[]) => ({
-    project: true,
-    experimentIds,
-    datasetIds,
-  });
-
-  it("finds ticked datasets whose experiment isn't ticked", () => {
-    expect(orphanedDatasets(selection([], ["d1"]), experiments, datasets)).toEqual([d1]);
-    expect(orphanedDatasets(selection([], ["d4"]), experiments, datasets)).toEqual([]);
-  });
-
-  it("finds ticked datasets with no experiment", () => {
-    expect(unlinkedDatasets(selection([], ["d4"]), experiments, datasets)).toEqual([d4]);
-    expect(unlinkedDatasets(selection([], ["d1"]), experiments, datasets)).toEqual([]);
-    expect(unlinkedDatasets(selection([], []), experiments, datasets)).toEqual([]);
   });
 });
 
