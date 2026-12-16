@@ -18,7 +18,9 @@ const mocks = vi.hoisted(() => ({
   publish: vi.fn(),
   unpublish: vi.fn(),
   notify: vi.fn(),
+  goTo: vi.fn(),
 }));
+vi.mock("../useEntityNavigate", () => ({ useEntityNavigate: () => mocks.goTo }));
 vi.mock("@/auth/config", () => ({
   get authEnabled() {
     return mocks.enabled;
@@ -65,18 +67,27 @@ function setup(
     remove: vi.fn(),
   });
   const onPublishedChange = vi.fn();
+  const onStatusChange = vi.fn();
   const view = render(
     <MantineProvider env="test">
       <Provider store={store}>
-        <ProjectPublicationControl onPublishedChange={onPublishedChange} />
+        <ProjectPublicationControl
+          onPublishedChange={onPublishedChange}
+          onStatusChange={onStatusChange}
+        />
       </Provider>
     </MantineProvider>,
   );
-  return { store, flush, onPublishedChange, ...view };
+  return { store, flush, onPublishedChange, onStatusChange, ...view };
+}
+
+async function chooseUnpublish() {
+  fireEvent.click(await screen.findByRole("button", { name: "More publish actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Unpublish" }));
 }
 
 async function openReview() {
-  const button = screen.getByRole("button", { name: /^(Publish|Publish Updates)$/ });
+  const button = screen.getByRole("button", { name: /^(Publish|Publish updates)$/ });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
   await waitFor(() => expect(mocks.status).toHaveBeenCalled());
@@ -134,7 +145,7 @@ describe("explicit project publication", () => {
       "title",
       "Publish this project",
     );
-    expect(screen.queryByRole("button", { name: "Unpublish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More publish actions" })).not.toBeInTheDocument();
     await openReview();
     expect(screen.getByText("This metadata will be public")).toBeInTheDocument();
     expect(mocks.publish).not.toHaveBeenCalled();
@@ -156,10 +167,9 @@ describe("explicit project publication", () => {
         }),
       ),
     );
-    await screen.findByRole("button", { name: "Publish Updates" });
-    expect(screen.getByRole("button", { name: "Publish Updates" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Published" })).toBeDisabled();
     await waitFor(() => expect(onPublishedChange).toHaveBeenLastCalledWith(true));
-    expect(screen.getByRole("button", { name: "Unpublish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "More publish actions" })).toBeInTheDocument();
   });
 
   it("blocks publication when a required dataset field is empty", async () => {
@@ -179,9 +189,9 @@ describe("explicit project publication", () => {
     const original = publicationProject();
     mocks.status.mockResolvedValue(publishedStatus(original));
     const { store } = setup(original);
-    const button = await screen.findByRole("button", { name: "Publish Updates" });
+    const button = await screen.findByRole("button", { name: "Published" });
     expect(button).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Unpublish" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "More publish actions" })).toBeEnabled();
     fireEvent.click(button);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mocks.publish).not.toHaveBeenCalled();
@@ -253,7 +263,7 @@ describe("explicit project publication", () => {
     expect(screen.getByRole("button", { name: "Update publication" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    await chooseUnpublish();
     await screen.findByText("Unpublish this project?");
     expect(mocks.unpublish).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm unpublish" }));
@@ -276,9 +286,9 @@ describe("explicit project publication", () => {
       vi.fn().mockRejectedValue(new Error("unrelated draft conflict")),
     );
     const before = store.get(workspaceAtom);
-    await screen.findByRole("button", { name: "Publish Updates" });
+    await screen.findByRole("button", { name: "Published" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    await chooseUnpublish();
     await screen.findByText("Unpublish this project?");
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Confirm unpublish" })).toBeEnabled(),
@@ -289,7 +299,7 @@ describe("explicit project publication", () => {
     expect(store.get(workspaceAtom)).toBe(before);
     await screen.findByRole("button", { name: "Publish" });
     await waitFor(() => expect(onPublishedChange).toHaveBeenLastCalledWith(false));
-    expect(screen.queryByRole("button", { name: "Unpublish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More publish actions" })).not.toBeInTheDocument();
   });
 
   it("rejects changes introduced while the reviewed draft is being saved", async () => {
@@ -346,5 +356,63 @@ describe("explicit project publication", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Publish project" })).toBeEnabled(),
     );
+  });
+
+  it("titles the dialog by action", async () => {
+    setup();
+    await openReview();
+    expect(screen.getByRole("dialog", { name: "Publish project" })).toBeInTheDocument();
+  });
+
+  it("titles the dialog Publish updates for a published project with changes", async () => {
+    const original = publicationProject();
+    mocks.status.mockResolvedValue(publishedStatus(original));
+    const edited = structuredClone(original);
+    edited.state.projectData.description = "Changed";
+    setup(edited);
+    await openReview();
+    expect(screen.getByRole("dialog", { name: "Publish updates" })).toBeInTheDocument();
+  });
+
+  it("titles the unpublish dialog", async () => {
+    mocks.status.mockResolvedValue(publishedStatus());
+    setup();
+    await chooseUnpublish();
+    expect(await screen.findByRole("dialog", { name: "Unpublish project" })).toBeInTheDocument();
+  });
+
+  it("lists each page that blocks publishing with a link to it", async () => {
+    const project = publicationProject();
+    delete (project.state.experiments[0].formData as { description?: string }).description;
+    setup(project);
+    await openReview();
+    expect(screen.getByText("Fix these before publishing")).toBeInTheDocument();
+    expect(screen.getByText("Baseline")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review Baseline" }));
+    expect(mocks.goTo).toHaveBeenCalledWith("experiment", { entityId: "experiment-1" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("shows the payload error when no page has schema errors", async () => {
+    const project = publicationProject();
+    project.state.experiments.push({
+      ...structuredClone(project.state.experiments[0]),
+      id: "experiment-2",
+      name: "Copy",
+    });
+    setup(project);
+    await openReview();
+    expect(
+      screen.getByText("Experiment IDs must be unique before publication."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Fix these before publishing")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish project" })).toBeDisabled();
+  });
+
+  it("reports the status to its parent", async () => {
+    const status = publishedStatus();
+    mocks.status.mockResolvedValue(status);
+    const { onStatusChange } = setup();
+    await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(status));
   });
 });
