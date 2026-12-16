@@ -24,7 +24,6 @@ import {
   ProjectConflictChangedError,
   projectSyncActionsAtom,
 } from "../syncState";
-import { projectDisplayName } from "../types";
 
 type TextValueProps = { side: DiffSide; heading: string; tone: "local" | "cloud" };
 
@@ -77,7 +76,7 @@ function ConflictCard({ conflict, groupLabel }: ConflictCardProps) {
         </div>
         {isCloudProjectMissing(conflict) ? (
           <Alert color="red" title="Project no longer available in the cloud">
-            Choosing “Use Cloud version” and applying your choices will remove this project from
+            Choosing “Use their version” and applying your choices will remove this project from
             this device and discard your unsaved changes.
           </Alert>
         ) : conflict.scope !== "field" ? (
@@ -87,11 +86,16 @@ function ConflictCard({ conflict, groupLabel }: ConflictCardProps) {
         ) : null}
         {plainText ? (
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-            <TextValue side={conflict.local} heading="Local version" tone="local" />
-            <TextValue side={conflict.remote} heading="Cloud version" tone="cloud" />
+            <TextValue side={conflict.local} heading="Your version" tone="local" />
+            <TextValue side={conflict.remote} heading="Their version" tone="cloud" />
           </div>
         ) : (
-          <JsonDiffViewer left={conflict.local} right={conflict.remote} />
+          <JsonDiffViewer
+            left={conflict.local}
+            right={conflict.remote}
+            leftLabel="Your version"
+            rightLabel="Their version"
+          />
         )}
       </Stack>
     </section>
@@ -141,7 +145,7 @@ function BulkChoices({ busy, onChoose }: BulkChoicesProps) {
         disabled={busy}
         onClick={() => onChoose("local")}
       >
-        Local for all
+        Yours for all
       </Button>
       <Button
         size="xs"
@@ -150,7 +154,7 @@ function BulkChoices({ busy, onChoose }: BulkChoicesProps) {
         disabled={busy}
         onClick={() => onChoose("remote")}
       >
-        Cloud for all
+        Theirs for all
       </Button>
     </Group>
   );
@@ -349,7 +353,7 @@ export default function ProjectConflictResolution({
       closeOnClickOutside={!busy}
       closeOnEscape={!busy}
       withCloseButton={!busy}
-      title="Your changes conflict with newer ones"
+      title="Someone else changed this project"
       styles={{
         content: {
           display: "flex",
@@ -362,15 +366,9 @@ export default function ProjectConflictResolution({
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="border-b border-twilight px-3 pb-3 sm:px-5">
           <Text size="sm" c="dimmed">
-            {wholeProject ? (
-              "Choose which version of this project to keep."
-            ) : (
-              <>
-                Choose a version for each change you both made in{" "}
-                {project ? `"${projectDisplayName(project.state)}"` : "this project"}. Everything
-                else either of you changed is kept.
-              </>
-            )}
+            {wholeProject
+              ? "Another person saved changes to this project. Choose which version to keep."
+              : "Another person saved changes to the same items you were editing. Choose which version to keep for each one."}
           </Text>
           {fields.length > 1 && isMobile && (
             <div className="mt-3">
@@ -454,13 +452,13 @@ export default function ProjectConflictResolution({
                     <Group gap="sm">
                       <Radio
                         value="local"
-                        label="Keep Local version"
+                        label="Keep your version"
                         disabled={busy}
                         color="progressBlue"
                       />
                       <Radio
                         value="remote"
-                        label="Use Cloud version"
+                        label="Use their version"
                         disabled={busy}
                         color="coral"
                       />

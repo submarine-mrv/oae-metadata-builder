@@ -70,10 +70,13 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - Stop removes listeners/timers and ignores late responses after account changes.
 
 The login-only cloud icon beside Import shows pending, saved, or failed state.
-Hover for details. Only the failed state is clickable. A conflict opens a dialog
-that fetches the latest cloud copy of the affected project only. For multiple
+Hover for details. Only the failed state is clickable. A conflict opens the
+"Someone else changed this project" dialog by itself, once per conflict; after
+the user closes it, clicking the red cloud reopens it. The dialog fetches the
+latest cloud copy of the affected project only and labels the two sides "Your
+version" and "Their version". For multiple
 conflicts, desktop shows a field navigator with checkmarks for completed
-choices, with **Local for all** / **Cloud for all** at the top of it; on mobile
+choices, with **Yours for all** / **Theirs for all** at the top of it; on mobile
 they sit under the description. Experiments and datasets are grouped by their internal IDs so
 records with the same name stay separate. Mobile shows one field at a time.
 The footer groups the `<` / `>` field arrows, Cancel and Apply; Apply is
@@ -88,7 +91,7 @@ Inherited IDs follow the source project or experiment and do not require
 separate answers; a rename updates both the field and the record label.
 Experiment and dataset deletions win over edits and return the user to the
 project Overview if the deleted page was open. If a cloud project is no
-longer available, the dialog explains that choosing Cloud removes its local
+longer available, the dialog explains that choosing their version removes its local
 copy. Other edits from either side are kept. If the
 clashes change before Apply (an edit elsewhere or here), nothing is saved: the
 dialog refreshes, keeps choices whose values are unchanged, and asks for

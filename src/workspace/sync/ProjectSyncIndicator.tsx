@@ -2,7 +2,7 @@ import { ActionIcon, Button, Stack, Text, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCloud, IconCloudCheck, IconCloudX } from "@tabler/icons-react";
 import { useAtomValue } from "jotai";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authEnabled, authProvider } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import { projectSyncActionsAtom, projectSyncStatusAtom } from "../syncState";
@@ -13,13 +13,26 @@ export default function ProjectSyncIndicator() {
   const status = useAtomValue(projectSyncStatusAtom);
   const sync = useAtomValue(projectSyncActionsAtom);
   const [conflict, setConflict] = useState<{ projectId: string; message: string } | null>(null);
+  const conflictProjectId = status.state === "error" ? status.projectId : undefined;
+  const conflictMessage = status.state === "error" ? status.message : "";
+  // The project whose conflict was last opened automatically; cleared once the conflict clears.
+  const autoOpened = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!conflictProjectId) {
+      autoOpened.current = undefined;
+      return;
+    }
+    if (autoOpened.current === conflictProjectId) return;
+    autoOpened.current = conflictProjectId;
+    setConflict({ projectId: conflictProjectId, message: conflictMessage });
+  }, [conflictProjectId, conflictMessage]);
   if (!authEnabled || authProvider !== "supabase" || !user) return null;
 
   const failed = status.state === "error";
   const synced = status.state === "synced";
   const message = failed
     ? status.projectId
-      ? "This project has newer changes that conflict with yours. Click to choose."
+      ? "Someone else changed this project. Click to review."
       : status.message
     : synced
       ? "All changes saved."
