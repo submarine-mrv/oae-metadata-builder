@@ -121,7 +121,7 @@ describe("DownloadModal", () => {
     renderDialog();
     expect(
       screen.getByText(
-        "Some records have validation errors. You can still download them as a draft to save your work in progress.",
+        "Some records have validation errors. You can still download them as a draft.",
       ),
     ).toBeInTheDocument();
   });

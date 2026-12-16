@@ -80,9 +80,5 @@
   height: 8px;
   border-radius: 50%;
   flex: none;
-  background: #a3bc8a;
-}
-
-.dot[data-missing] {
   background: var(--mantine-color-coral-4);
 }

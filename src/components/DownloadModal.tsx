@@ -130,15 +130,15 @@ function Row({
   );
 }
 
+/** Shown only for records with validation errors. */
 function Status({ status }: { status: ExportRecordStatus }) {
+  if (status.missingFields === 0) return null;
   return (
     <>
-      <span className={classes.dot} data-missing={status.missingFields > 0 || undefined} />
-      {status.missingFields > 0 && (
-        <Text size="xs" c="coral.6" style={{ whiteSpace: "nowrap" }}>
-          {status.missingFields} validation error{status.missingFields === 1 ? "" : "s"}
-        </Text>
-      )}
+      <span className={classes.dot} />
+      <Text size="xs" c="coral.6" style={{ whiteSpace: "nowrap" }}>
+        {status.missingFields} validation error{status.missingFields === 1 ? "" : "s"}
+      </Text>
     </>
   );
 }
@@ -281,8 +281,7 @@ export default function DownloadModal({
           mt="md"
         >
           <Text size="sm" c="dark.6">
-            Some records have validation errors. You can still download them as a draft to save your
-            work in progress.
+            Some records have validation errors. You can still download them as a draft.
           </Text>
         </Alert>
       )}
