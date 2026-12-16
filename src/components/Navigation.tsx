@@ -294,12 +294,7 @@ export default function Navigation() {
       <DownloadModal
         opened={exportDialog.showModal}
         onClose={exportDialog.closeModal}
-        onDownload={exportDialog.handleDownload}
-        title="Export metadata"
-        sections={exportDialog.sections}
-        warnings={exportDialog.warnings}
-        onToggleItem={exportDialog.toggleItem}
-        onToggleSection={exportDialog.toggleSection}
+        dialog={exportDialog}
       />
 
       <ImportFlow flow={importFlow} />

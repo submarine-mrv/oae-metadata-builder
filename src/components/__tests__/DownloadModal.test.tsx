@@ -1,107 +1,112 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ExportSectionState } from "@/hooks/useDownloadModal";
+import { useDownloadModal } from "@/hooks/useDownloadModal";
+import type { DatasetRecord, ExperimentRecord } from "@/types/forms";
+import type { ExportScope } from "@/utils/exportSelection";
 import DownloadModal from "../DownloadModal";
 
-const sections = (overrides: Partial<Record<string, boolean>> = {}): ExportSectionState[] => [
-  {
-    key: "project",
-    label: "Project",
-    items: [{ id: "project", name: "Kelp", missingFields: 2, selected: overrides.project ?? true }],
-  },
-  {
-    key: "experiment",
-    label: "Experiments",
-    items: [
-      { id: "e1", name: "Dosing trial A", missingFields: 1, selected: overrides.e1 ?? true },
-      { id: "e2", name: "Control run", missingFields: 4, selected: overrides.e2 ?? false },
-    ],
-  },
-  {
-    key: "dataset",
-    label: "Datasets",
-    items: [
-      {
-        id: "d1",
-        name: "CTD casts",
-        missingFields: 0,
-        selected: overrides.d1 ?? true,
-        context: "Dosing trial A",
-      },
-      {
-        id: "d2",
-        name: "Sediment cores",
-        missingFields: 0,
-        selected: overrides.d2 ?? true,
-        context: "No experiment",
-      },
-    ],
-  },
-];
+const exportMetadata = vi.hoisted(() => vi.fn());
+vi.mock("@/utils/exportImport", () => ({ exportMetadata }));
 
-function renderModal(state = sections(), warnings: string[] = []) {
-  const props = {
-    onToggleItem: vi.fn(),
-    onToggleSection: vi.fn(),
-    onDownload: vi.fn(),
-  };
-  render(
-    <MantineProvider env="test">
-      <DownloadModal
-        opened
-        onClose={vi.fn()}
-        title="Export metadata"
-        sections={state}
-        warnings={warnings}
-        {...props}
-      />
-    </MantineProvider>,
-  );
-  return props;
+const experiment = (id: string, name: string): ExperimentRecord =>
+  ({
+    id,
+    name,
+    createdAt: 0,
+    updatedAt: 0,
+    formData: { experiment_id: id.toUpperCase() },
+  }) as ExperimentRecord;
+const dataset = (id: string, name: string, parent?: string): DatasetRecord =>
+  ({
+    id,
+    name,
+    createdAt: 0,
+    updatedAt: 0,
+    formData: {},
+    ...(parent ? { linking: { linkedExperimentInternalId: parent } } : {}),
+  }) as DatasetRecord;
+
+const data = {
+  projectData: { project_id: "KELP", name: "Kelp" },
+  experiments: [experiment("e1", "Dosing trial A"), experiment("e2", "Control run")],
+  datasets: [
+    dataset("d1", "CTD casts", "e1"),
+    dataset("d2", "Bottle samples", "e1"),
+    dataset("d3", "Glider transect", "e2"),
+  ],
+};
+
+function Harness({ scope }: { scope: ExportScope }) {
+  const dialog = useDownloadModal({ getData: () => data, getScope: () => scope });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: open once on mount
+  useEffect(() => dialog.openModal(), []);
+  return <DownloadModal opened={dialog.showModal} onClose={dialog.closeModal} dialog={dialog} />;
 }
 
+const renderDialog = (scope: ExportScope = { page: "all" }) =>
+  render(
+    <MantineProvider env="test">
+      <Harness scope={scope} />
+    </MantineProvider>,
+  );
+const box = (name: string) => screen.getByRole("checkbox", { name });
+
 describe("DownloadModal", () => {
-  it("shows a checkbox per experiment and dataset with the dataset's experiment name", async () => {
-    const { onToggleItem } = renderModal();
-    fireEvent.click(screen.getByRole("button", { name: "Show datasets" }));
-    expect(await screen.findByRole("checkbox", { name: /CTD casts/ })).toBeChecked();
-    expect(screen.getByText("No experiment")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Control run/ }));
-    expect(onToggleItem).toHaveBeenCalledWith("experiment", "e2");
+  it("shows the project, its metadata row and each experiment as a branch", () => {
+    renderDialog();
+    for (const name of [
+      "Kelp",
+      "Project metadata",
+      "Dosing trial A",
+      "Dosing trial A metadata",
+      "CTD casts",
+      "Control run",
+      "Glider transect",
+    ]) {
+      expect(box(name)).toBeInTheDocument();
+    }
+    expect(box("Project metadata")).toBeDisabled();
+    expect(screen.getByText("always included")).toBeInTheDocument();
   });
 
-  it("marks a partly ticked section as indeterminate and shows N of M", () => {
-    renderModal();
-    const section = screen.getByRole("checkbox", { name: "Experiments · 1 of 2" });
-    expect(section).toHaveAttribute("data-indeterminate", "true");
+  it("locks experiment metadata when a dataset in it is ticked", () => {
+    renderDialog({ page: "dataset", id: "d3" });
+    expect(box("Control run metadata")).toBeChecked();
+    expect(box("Control run metadata")).toBeDisabled();
+    expect(screen.getByText("needed by 1 dataset")).toBeInTheDocument();
   });
 
-  it("starts a partly ticked section expanded and a fully ticked one collapsed", () => {
-    renderModal();
-    expect(screen.getByRole("button", { name: "Show experiments" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Show datasets" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+  it("shows a dash on a branch with some rows ticked", () => {
+    renderDialog({ page: "experiment", id: "e1" });
+    fireEvent.click(box("Bottle samples"));
+    expect(box("Dosing trial A")).toHaveAttribute("data-indeterminate", "true");
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
   });
 
-  it("sums missing fields over ticked items only", () => {
-    renderModal();
-    const experiments = screen.getByTestId("export-section-experiment");
-    expect(within(experiments).getByText("1 field missing")).toBeInTheDocument();
+  it("keeps a collapsed branch's state visible", () => {
+    renderDialog({ page: "experiment", id: "e1" });
+    fireEvent.click(box("Bottle samples"));
+    fireEvent.click(screen.getByRole("button", { name: "Show Dosing trial A" }));
+    expect(screen.queryByRole("checkbox", { name: "Bottle samples" })).toBeNull();
+    expect(box("Dosing trial A")).toHaveAttribute("data-indeterminate", "true");
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
   });
 
-  it("disables Export when nothing is ticked", () => {
-    renderModal(sections({ project: false, e1: false, e2: false, d1: false, d2: false }));
-    expect(screen.getByRole("button", { name: /^(Download|Export)/ })).toBeDisabled();
+  it("marks records with missing fields", () => {
+    renderDialog();
+    const row = box("Dosing trial A metadata").closest("[data-export-row]") as HTMLElement;
+    expect(within(row).getByText(/\d+ missing/)).toBeInTheDocument();
   });
 
-  it("shows each warning note", () => {
-    renderModal(sections(), ["Sediment cores has no associated experiment."]);
-    expect(screen.getByText("Sediment cores has no associated experiment.")).toBeInTheDocument();
+  it("downloads with Download JSON", () => {
+    renderDialog({ page: "dataset", id: "d1" });
+    expect(screen.getByText("1 experiment, 1 dataset")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Download JSON" }));
+    expect(exportMetadata).toHaveBeenCalledWith(data.projectData, data.experiments, data.datasets, {
+      experimentIds: ["e1"],
+      datasetIds: ["d1"],
+    });
   });
 });

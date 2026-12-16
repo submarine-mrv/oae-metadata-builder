@@ -1,0 +1,88 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.row:hover {
+  background: var(--mantine-color-gray-0);
+}
+
+.row[data-locked] {
+  cursor: default;
+}
+
+.row[data-off] .name,
+.row[data-off] .icon {
+  color: var(--mantine-color-dimmed);
+}
+
+.group .name {
+  font-weight: 600;
+}
+
+/* Tree guide lines: one column per depth. */
+.indent {
+  width: 22px;
+  flex: none;
+  align-self: stretch;
+  position: relative;
+}
+
+.line::before,
+.branch::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--mantine-color-gray-3);
+}
+
+.branch.last::before {
+  bottom: 50%;
+}
+
+.branch::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 10px;
+  border-top: 1px solid var(--mantine-color-gray-3);
+}
+
+.caret {
+  width: 18px;
+  flex: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon {
+  flex: none;
+  color: var(--mantine-color-abyssal-6);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: #a3bc8a;
+}
+
+.dot[data-missing] {
+  background: var(--mantine-color-coral-4);
+}
