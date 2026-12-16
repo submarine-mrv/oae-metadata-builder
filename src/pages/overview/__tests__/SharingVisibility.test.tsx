@@ -113,9 +113,7 @@ describe("sharing visibility", () => {
     const { projectId } = renderPage(role);
 
     fireEvent.click(screen.getByRole("button", { name: "Shared" }));
-    expect(
-      await screen.findByRole("dialog", { name: "Shared project" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Shared project" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     expect(mocks.copy).toHaveBeenCalledWith("overview", projectId);
   });
