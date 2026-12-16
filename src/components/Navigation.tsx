@@ -38,6 +38,7 @@ import {
   showJsonPreviewAtom,
 } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
+import { exportScopeFromPath } from "@/utils/exportSelection";
 import type { EntityPage } from "@/workspace/slugs";
 import HdrOptSwitcher from "@/spike/HdrOptSwitcher";
 import { hdrOpt } from "@/spike/hdrOpt";
@@ -63,19 +64,18 @@ export default function Navigation() {
   const goTo = useEntityNavigate();
   const importFlow = useImportFlow();
 
-  const { showModal, sections, openModal, closeModal, handleDownload, handleSectionToggle } =
-    useDownloadModal({
-      // Read on open and download, so the header doesn't re-render on every edit.
-      getData: () => store.get(projectStateAtom),
-      defaultSelection: "all",
-    });
+  const pathname = useLocation({ select: (s) => s.pathname });
+  const exportDialog = useDownloadModal({
+    // Read on open and download, so the header doesn't re-render on every edit.
+    getData: () => store.get(projectStateAtom),
+    getScope: () => exportScopeFromPath(pathname),
+  });
 
   const handleNavigation = (value: string) => {
     if (value === "how-to") navigate({ to: "/how-to" });
     else goTo(value === "project" ? "metadata" : (value as EntityPage));
   };
 
-  const pathname = useLocation({ select: (s) => s.pathname });
   const entityPage = useCurrentEntityPage();
   const currentTab =
     pathname === "/how-to" ? "how-to" : entityPage === "metadata" ? "project" : (entityPage ?? "");
@@ -196,7 +196,7 @@ export default function Navigation() {
                   <Button
                     variant="outline"
                     leftSection={<IconDownload size={16} />}
-                    onClick={openModal}
+                    onClick={exportDialog.openModal}
                   >
                     Export
                   </Button>
@@ -255,7 +255,10 @@ export default function Navigation() {
                       Import
                     </Menu.Item>
                     {hasActiveProject && (
-                      <Menu.Item leftSection={<IconDownload size={16} />} onClick={openModal}>
+                      <Menu.Item
+                        leftSection={<IconDownload size={16} />}
+                        onClick={exportDialog.openModal}
+                      >
                         Export
                       </Menu.Item>
                     )}
@@ -317,12 +320,9 @@ export default function Navigation() {
       </Box>
 
       <DownloadModal
-        opened={showModal}
-        onClose={closeModal}
-        onDownload={handleDownload}
-        title="Export All Metadata"
-        sections={sections}
-        onSectionToggle={handleSectionToggle}
+        opened={exportDialog.showModal}
+        onClose={exportDialog.closeModal}
+        dialog={exportDialog}
       />
 
       <ImportFlow flow={importFlow} />

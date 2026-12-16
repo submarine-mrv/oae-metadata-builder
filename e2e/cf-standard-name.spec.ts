@@ -199,7 +199,7 @@ test.describe("CF Standard Name", () => {
     await page.getByRole("button", { name: /Export/i }).click();
     await page.waitForTimeout(500);
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Download Anyway/i }).click();
+    await page.getByRole("button", { name: "Download JSON" }).click();
     const download: Download = await downloadPromise;
     const exported = JSON.parse(fs.readFileSync((await download.path())!, "utf-8"));
 
@@ -252,7 +252,7 @@ test.describe("CF Standard Name", () => {
     await page.getByRole("button", { name: /Export/i }).click();
     await page.waitForTimeout(500);
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Download Anyway/i }).click();
+    await page.getByRole("button", { name: "Download JSON" }).click();
     const download: Download = await downloadPromise;
     const exported = JSON.parse(fs.readFileSync((await download.path())!, "utf-8"));
 

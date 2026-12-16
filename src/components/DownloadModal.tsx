@@ -1,141 +1,306 @@
-import { Alert, Badge, Button, Checkbox, Group, Modal, Stack, Text, Tooltip } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  ScrollArea,
+  Stack,
+  Text,
+} from "@mantine/core";
+import {
+  IconAlertTriangle,
+  IconChevronDown,
+  IconCircleDashed,
+  IconDatabase,
+  IconFileText,
+  IconFlask,
+  IconFolder,
+} from "@tabler/icons-react";
+import type { MouseEvent, ReactNode } from "react";
+import {
+  branchKey,
+  type ExportDialogState,
+  type ExportRecordStatus,
+} from "@/hooks/useDownloadModal";
+import {
+  branchCounts,
+  branchState,
+  type ExportBranch,
+  type GroupState,
+  lockCount,
+  metadataIncluded,
+  rootState,
+} from "@/utils/exportTree";
+import classes from "./DownloadModal.module.css";
 
-export interface DownloadSection {
-  key: string;
+type Indent = "line" | "branch" | "last" | "blank";
+
+interface RowProps {
   label: string;
-  /** Number of validation errors (missing required fields, format errors, etc.) */
-  missingFields: number;
-  enabled: boolean;
-  disabled?: boolean; // If true, checkbox is grayed out and not toggleable
-  disabledReason?: string; // Tooltip/explanation for why it's disabled
-  /** Number of items in this section (e.g., 2 experiments, 3 datasets) */
-  itemCount?: number;
+  /** Accessible name when it differs from the label. */
+  ariaLabel?: string;
+  icon: ReactNode;
+  state: GroupState | "locked";
+  group?: boolean;
+  indents: Indent[];
+  caret?: { expanded: boolean; onToggle(): void };
+  onToggle?: () => void;
+  extra?: ReactNode;
+  italic?: boolean;
 }
 
-interface DownloadModalProps {
-  opened: boolean;
-  onClose: () => void;
-  onDownload: (selectedSections: string[]) => void;
-  title: string;
-  sections: DownloadSection[];
-  onSectionToggle: (key: string) => void;
-  /**
-   * Callback when user clicks "View Errors" link.
-   * The page should close the modal, trigger validation, and scroll to errors.
-   */
-  onViewErrors?: () => void;
-  /**
-   * Callback fired after modal exit transition completes.
-   * Used to trigger validation after modal is fully closed.
-   */
-  onExitTransitionEnd?: () => void;
+function Row({
+  label,
+  ariaLabel,
+  icon,
+  state,
+  group,
+  indents,
+  caret,
+  onToggle,
+  extra,
+  italic,
+}: RowProps) {
+  const locked = state === "locked";
+  // The checkbox's own click already toggles; the rest of the row does it too.
+  const onRowClick = (event: MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (locked || !onToggle || target.closest("input, button")) return;
+    onToggle();
+  };
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the checkbox inside is the keyboard control
+    // biome-ignore lint/a11y/noStaticElementInteractions: a larger click target for the checkbox
+    <div
+      className={`${classes.row} ${group ? classes.group : ""}`}
+      data-export-row
+      data-locked={locked || undefined}
+      data-off={state === "none" || undefined}
+      onClick={onRowClick}
+    >
+      {indents.map((kind, index) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed per depth
+          key={index}
+          className={`${classes.indent} ${
+            kind === "line"
+              ? classes.line
+              : kind === "branch"
+                ? classes.branch
+                : kind === "last"
+                  ? `${classes.branch} ${classes.last}`
+                  : ""
+          }`}
+        />
+      ))}
+      <span className={classes.caret}>
+        {caret && (
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="xs"
+            aria-label={`Show ${label}`}
+            aria-expanded={caret.expanded}
+            onClick={caret.onToggle}
+          >
+            <IconChevronDown
+              size={14}
+              style={{ transform: caret.expanded ? undefined : "rotate(-90deg)" }}
+            />
+          </ActionIcon>
+        )}
+      </span>
+      <Checkbox
+        size="xs"
+        aria-label={ariaLabel ?? label}
+        checked={state === "all" || locked}
+        indeterminate={state === "some"}
+        disabled={locked}
+        onChange={() => onToggle?.()}
+      />
+      <span className={classes.icon}>{icon}</span>
+      <Text size="sm" className={classes.name} fs={italic ? "italic" : undefined}>
+        {label}
+      </Text>
+      {extra}
+    </div>
+  );
 }
 
-/**
- * DownloadModal - Modal for downloading metadata with soft validation.
- * Shows warnings for missing fields (informational only) and allows download regardless.
- * Designed for reuse across Project, Experiment, and Dataset pages.
- */
+/** Shown only for records with validation errors. */
+function Status({ status }: { status: ExportRecordStatus }) {
+  if (status.missingFields === 0) return null;
+  return (
+    <>
+      <span className={classes.dot} />
+      <Text size="xs" c="coral.6" style={{ whiteSpace: "nowrap" }}>
+        {status.missingFields} validation error{status.missingFields === 1 ? "" : "s"}
+      </Text>
+    </>
+  );
+}
+
+const Count = ({ branch, dialog }: { branch: ExportBranch; dialog: ExportDialogState }) => {
+  const { on, total } = branchCounts(branch, dialog.selection);
+  return (
+    <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" fw={500}>
+      {on} of {total}
+    </Badge>
+  );
+};
+
+function Branch({
+  branch,
+  last,
+  dialog,
+}: {
+  branch: ExportBranch;
+  last: boolean;
+  dialog: ExportDialogState;
+}) {
+  const key = branchKey(branch);
+  const expanded = !dialog.collapsed.has(key);
+  const top: Indent = last ? "last" : "branch";
+  const under: Indent = last ? "blank" : "line";
+  const datasetRows = branch.datasets.map((dataset, index) => (
+    <Row
+      key={dataset.id}
+      label={dialog.status(dataset.id).name}
+      icon={<IconDatabase size={16} />}
+      state={dialog.selection.datasetIds.includes(dataset.id) ? "all" : "none"}
+      indents={[under, index === branch.datasets.length - 1 ? "last" : "branch"]}
+      onToggle={() => dialog.toggleDataset(dataset.id)}
+      extra={<Status status={dialog.status(dataset.id)} />}
+    />
+  ));
+
+  if (branch.kind === "unlinked") {
+    return (
+      <>
+        <Row
+          label="No experiment"
+          ariaLabel="Datasets with no experiment"
+          italic
+          group
+          icon={<IconCircleDashed size={16} />}
+          state={branchState(branch, dialog.selection)}
+          indents={[top]}
+          caret={{ expanded, onToggle: () => dialog.toggleCollapsed(key) }}
+          onToggle={() => dialog.toggleBranch(branch)}
+          extra={<Count branch={branch} dialog={dialog} />}
+        />
+        {expanded && datasetRows}
+      </>
+    );
+  }
+
+  const { experiment } = branch;
+  const locks = lockCount(branch, dialog.selection);
+  return (
+    <>
+      <Row
+        label={experiment.name}
+        group
+        icon={<IconFlask size={16} />}
+        state={branchState(branch, dialog.selection)}
+        indents={[top]}
+        caret={{ expanded, onToggle: () => dialog.toggleCollapsed(key) }}
+        onToggle={() => dialog.toggleBranch(branch)}
+        extra={<Count branch={branch} dialog={dialog} />}
+      />
+      {expanded && (
+        <>
+          <Row
+            label="Experiment metadata"
+            ariaLabel={`${experiment.name} metadata`}
+            icon={<IconFileText size={16} />}
+            state={
+              locks > 0 ? "locked" : metadataIncluded(branch, dialog.selection) ? "all" : "none"
+            }
+            indents={[under, branch.datasets.length ? "branch" : "last"]}
+            onToggle={() => dialog.toggleExperimentMetadata(branch)}
+            extra={<Status status={dialog.status(experiment.id)} />}
+          />
+          {datasetRows}
+        </>
+      )}
+    </>
+  );
+}
+
+/** Export dialog: the project as a tree of experiments and their datasets. */
 export default function DownloadModal({
   opened,
   onClose,
-  onDownload,
-  title,
-  sections,
-  onSectionToggle,
-  onViewErrors,
-  onExitTransitionEnd,
-}: DownloadModalProps) {
-  // Calculate total validation errors across enabled sections
-  const totalErrors = sections
-    .filter((s) => s.enabled)
-    .reduce((sum, s) => sum + s.missingFields, 0);
-
-  const hasWarnings = totalErrors > 0;
-  const hasSelection = sections.some((s) => s.enabled);
-
-  const handleDownload = () => {
-    const selectedKeys = sections.filter((s) => s.enabled).map((s) => s.key);
-    onDownload(selectedKeys);
-    onClose();
-  };
-
+  dialog,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  dialog: ExportDialogState;
+}) {
+  const { tree } = dialog;
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      onExitTransitionEnd={onExitTransitionEnd}
-      title={title}
-      centered
-      size="md"
-    >
-      <Stack gap="md">
-        <Stack gap="sm">
-          <Text>Select which types of metadata to include:</Text>
-
-          {sections.map((section) => {
-            // Build label with item count if > 1 (e.g., "Experiments (2)")
-            // Don't show count for single items like Project
-            const labelWithCount =
-              section.itemCount !== undefined && section.itemCount > 1
-                ? `${section.label} (${section.itemCount})`
-                : section.label;
-
-            return (
-              <Group key={section.key} justify="space-between" wrap="nowrap">
-                {section.disabled && section.disabledReason ? (
-                  <Tooltip label={section.disabledReason} position="right">
-                    <Checkbox
-                      label={labelWithCount}
-                      checked={section.enabled}
-                      disabled
-                      styles={{ label: { color: "var(--mantine-color-dimmed)" } }}
-                    />
-                  </Tooltip>
-                ) : (
-                  <Checkbox
-                    label={labelWithCount}
-                    checked={section.enabled}
-                    disabled={section.disabled}
-                    onChange={() => onSectionToggle(section.key)}
-                  />
-                )}
-                <Group gap="xs">
-                  {!section.disabled && section.missingFields > 0 && (
-                    <Badge color="orange" variant="light" size="sm">
-                      {section.missingFields} validation error
-                      {section.missingFields !== 1 ? "s" : ""}
-                    </Badge>
-                  )}
-                  {section.disabled && section.disabledReason && (
-                    <Badge color="gray" variant="light" size="sm">
-                      {section.disabledReason}
-                    </Badge>
-                  )}
-                </Group>
-              </Group>
-            );
-          })}
+    <Modal opened={opened} onClose={onClose} title="Export metadata" centered size={600}>
+      {/* The tree scrolls on its own so the footer stays in view on large projects. */}
+      <ScrollArea.Autosize mah="60vh" type="auto" data-export-tree>
+        <Stack gap={0}>
+          <Row
+            label={dialog.projectName}
+            group
+            icon={<IconFolder size={16} />}
+            state={rootState(tree, dialog.selection) === "all" ? "all" : "some"}
+            indents={[]}
+            onToggle={dialog.toggleRoot}
+          />
+          <Row
+            label="Project metadata"
+            icon={<IconFileText size={16} />}
+            state="locked"
+            indents={[tree.length ? "branch" : "last"]}
+            extra={<Status status={dialog.project} />}
+          />
+          {tree.map((branch, index) => (
+            <Branch
+              key={branchKey(branch)}
+              branch={branch}
+              last={index === tree.length - 1}
+              dialog={dialog}
+            />
+          ))}
         </Stack>
-        {hasWarnings && (
-          <Alert icon={<IconAlertTriangle size={18} />} color="yellow" variant="light" py="sm">
-            <Text size="sm" c="dark.6">
-              Some required fields are missing or incomplete. However, you can still download as a
-              draft to save your work in progress.
-            </Text>
-          </Alert>
-        )}
-
-        <Group justify="flex-end" gap="sm" mt="md">
-          <Button variant="default" onClick={onViewErrors || onClose}>
-            Go Back
+      </ScrollArea.Autosize>
+      {dialog.incomplete > 0 && (
+        <Alert
+          icon={<IconAlertTriangle size={18} />}
+          color="yellow"
+          variant="light"
+          py="sm"
+          mt="md"
+        >
+          <Text size="sm" c="dark.6">
+            Some records have validation errors. You can still download them as a draft.
+          </Text>
+        </Alert>
+      )}
+      <Group
+        justify="space-between"
+        mt="md"
+        pt="sm"
+        style={{ borderTop: "1px solid var(--mantine-color-gray-2)" }}
+      >
+        <Text size="sm" c="dimmed">
+          {dialog.footer}
+        </Text>
+        <Group gap="xs">
+          <Button variant="subtle" color="gray" onClick={onClose}>
+            Cancel
           </Button>
-          <Button variant="filled" onClick={handleDownload} disabled={!hasSelection}>
-            {hasWarnings ? "Download Anyway" : "Download"}
-          </Button>
+          <Button onClick={dialog.handleDownload}>Download JSON</Button>
         </Group>
-      </Stack>
+      </Group>
     </Modal>
   );
 }

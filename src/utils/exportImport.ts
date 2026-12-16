@@ -24,6 +24,9 @@ function asImportRecord(raw: unknown): Record<string, unknown> {
 export interface ExportOptions {
   /** Which sections to include in the export. Defaults to all sections. */
   selectedSections?: string[];
+  /** Record ids to include; omitted means every record. */
+  experimentIds?: string[];
+  datasetIds?: string[];
 }
 
 /**
@@ -36,14 +39,14 @@ export interface ExportOptions {
  * - datasets: array of Dataset objects (top-level)
  *
  * @param projectData - Project form data
- * @param experiments - Array of experiment states
- * @param datasets - Array of dataset states
+ * @param allExperiments - Array of experiment states
+ * @param allDatasets - Array of dataset states
  * @param options - Export options including section selection
  */
 export function buildMetadataDocument(
   projectData: DraftProject,
-  experiments: ExperimentRecord[],
-  datasets: DatasetRecord[],
+  allExperiments: ExperimentRecord[],
+  allDatasets: DatasetRecord[],
   options?: ExportOptions,
 ): ExportContainer {
   // Determine which sections to include (default to all)
@@ -53,6 +56,14 @@ export function buildMetadataDocument(
   const includeDatasets = selectedSections.includes("dataset");
 
   const cleanedProjectData = includeProject ? projectData : {};
+  const experimentIds = options?.experimentIds;
+  const datasetIds = options?.datasetIds;
+  const experiments = experimentIds
+    ? allExperiments.filter((experiment) => experimentIds.includes(experiment.id))
+    : allExperiments;
+  const datasets = datasetIds
+    ? allDatasets.filter((dataset) => datasetIds.includes(dataset.id))
+    : allDatasets;
 
   // Build Container object matching schema structure
   return {
