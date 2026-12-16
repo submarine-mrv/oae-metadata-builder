@@ -17,6 +17,7 @@ import dayjs from "dayjs";
 import { useStore } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/useAuth";
+import { formatRelativeTime } from "@/utils/relativeTime";
 import type { ProjectMember } from "@/workspace/projectCloudSync";
 import { projectSyncActionsAtom } from "@/workspace/syncState";
 import { useCopyLink } from "@/workspace/useCopyLink";
@@ -66,6 +67,7 @@ export default function ShareProjectModal({
   const [role, setRole] = useState<"editor" | "viewer">("editor");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -93,19 +95,23 @@ export default function ShareProjectModal({
     );
   }, [reload]);
 
-  /** Runs a change, then reloads the list and checks the project's access again. */
-  const run = async (change: (members: MembersClient) => Promise<unknown>) => {
-    if (!client || busy) return false;
+  /**
+   * Runs a change, then reloads the list and checks the project's access again.
+   * Returns the change's result, or undefined when it failed.
+   */
+  const run = async <T,>(change: (members: MembersClient) => Promise<T>) => {
+    if (!client || busy) return undefined;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      await change(client);
+      const result = await change(client);
       await reload();
       void store.get(projectSyncActionsAtom)?.refresh();
-      return true;
+      return { result };
     } catch (cause) {
       setError(errorMessage(cause, "Could not update this project."));
-      return false;
+      return undefined;
     } finally {
       setBusy(false);
     }
@@ -114,8 +120,21 @@ export default function ShareProjectModal({
   const add = async () => {
     const address = email.trim();
     if (!address) return;
-    const added = await run((members) => members.invite(projectId, address, role));
-    if (added) setEmail("");
+    const outcome = await run((members) => members.invite(projectId, address, role));
+    if (!outcome) return;
+    setEmail("");
+    setNotice(
+      outcome.result.status === "invited"
+        ? `Invitation sent to ${address}.`
+        : outcome.result.status === "role_updated"
+          ? `Updated the role for ${address}.`
+          : `${address} now has access.`,
+    );
+  };
+
+  const resend = async (member: ProjectMember) => {
+    const outcome = await run((members) => members.resend(projectId, member.userId));
+    if (outcome) setNotice(`Invitation resent to ${member.email}.`);
   };
 
   // Leaving ends access, so the member list can't be reloaded afterwards.
@@ -136,7 +155,7 @@ export default function ShareProjectModal({
   };
 
   return (
-    <Modal opened onClose={onClose} title={isOwner ? "Share project" : "People on this project"}>
+    <Modal opened onClose={onClose} title={isOwner ? "Share project" : "Shared project"}>
       <Stack>
         <Group justify="space-between" wrap="nowrap">
           <Text size="sm" c="dimmed">
@@ -171,8 +190,12 @@ export default function ShareProjectModal({
                     )}
                   </Group>
                   {member.status === "pending" && member.lastInvitedAt && (
-                    <Text size="xs" c="dimmed">
-                      Invited {dayjs(member.lastInvitedAt).format("D MMM YYYY, HH:mm")}
+                    <Text
+                      size="xs"
+                      c="dimmed"
+                      title={dayjs(member.lastInvitedAt).format("D MMM YYYY, HH:mm")}
+                    >
+                      Invited {formatRelativeTime(Date.parse(member.lastInvitedAt))}
                     </Text>
                   )}
                 </Stack>
@@ -189,9 +212,7 @@ export default function ShareProjectModal({
                           color="gray"
                           aria-label={`Resend invitation to ${member.email}`}
                           disabled={busy}
-                          onClick={() =>
-                            void run((client) => client.resend(projectId, member.userId))
-                          }
+                          onClick={() => void resend(member)}
                         >
                           <IconMailForward size={16} />
                         </ActionIcon>
@@ -236,12 +257,18 @@ export default function ShareProjectModal({
         )}
 
         {error && <Alert color="red">{error}</Alert>}
+        {notice && (
+          <Text size="sm" c="green.8" role="status">
+            {notice}
+          </Text>
+        )}
 
         {isOwner ? (
           <Stack gap={4}>
-            <Group align="flex-end" wrap="nowrap">
+            <Group align="flex-end" wrap="wrap" gap="xs">
               <TextInput
-                style={{ flex: 1 }}
+                // Wraps role and Add onto their own line on narrow screens.
+                style={{ flex: "1 1 10rem" }}
                 label="Add by email"
                 placeholder="name@example.com"
                 value={email}
@@ -251,20 +278,22 @@ export default function ShareProjectModal({
                   if (event.key === "Enter") void add();
                 }}
               />
-              <Select
-                w={110}
-                aria-label="Role"
-                data={ROLE_OPTIONS}
-                value={role}
-                allowDeselect={false}
-                disabled={busy}
-                onChange={(value) => {
-                  if (value === "editor" || value === "viewer") setRole(value);
-                }}
-              />
-              <Button onClick={() => void add()} loading={busy} disabled={!email.trim()}>
-                Add
-              </Button>
+              <Group gap="xs" wrap="nowrap" align="flex-end">
+                <Select
+                  w={110}
+                  aria-label="Role"
+                  data={ROLE_OPTIONS}
+                  value={role}
+                  allowDeselect={false}
+                  disabled={busy}
+                  onChange={(value) => {
+                    if (value === "editor" || value === "viewer") setRole(value);
+                  }}
+                />
+                <Button onClick={() => void add()} loading={busy} disabled={!email.trim()}>
+                  Add
+                </Button>
+              </Group>
             </Group>
             <Text size="xs" c="dimmed">
               People with an account get access right away. Anyone else gets an email invitation to

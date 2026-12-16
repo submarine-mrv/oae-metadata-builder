@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { formatRelativeTime } from "@/utils/relativeTime";
 import ShareProjectModal from "../ShareProjectModal";
 
 const members = vi.hoisted(() => ({
@@ -64,7 +65,7 @@ describe("ShareProjectModal", () => {
   it.each([
     "invited",
     "added",
-  ] as const)("adds someone by email without a message when they are %s", async (status) => {
+  ] as const)("adds someone by email without an error when they are %s", async (status) => {
     members.invite.mockResolvedValueOnce({ status, userId: "n1" });
     renderModal(true);
     await add("  new@example.com ");
@@ -84,6 +85,41 @@ describe("ShareProjectModal", () => {
     await add("new@example.com");
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(screen.getByLabelText("Add by email")).toHaveValue("new@example.com");
+  });
+
+  it("confirms an added member who already has an account", async () => {
+    members.invite.mockResolvedValueOnce({ status: "added", userId: "n1" });
+    renderModal(true);
+    await add("ada@example.org");
+    expect(await screen.findByText("ada@example.org now has access.")).toBeInTheDocument();
+  });
+
+  it("confirms a sent invitation", async () => {
+    members.invite.mockResolvedValueOnce({ status: "invited", userId: "n1" });
+    renderModal(true);
+    await add("ada@example.org");
+    expect(await screen.findByText("Invitation sent to ada@example.org.")).toBeInTheDocument();
+  });
+
+  it("confirms a resent invitation", async () => {
+    renderModal(true);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Resend invitation to pending@example.com" }),
+    );
+    expect(
+      await screen.findByText("Invitation resent to pending@example.com."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows when a pending member was invited as relative time", async () => {
+    renderModal(true);
+    const expected = `Invited ${formatRelativeTime(Date.parse("2026-09-20T10:00:00Z"))}`;
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
+  it("titles the dialog for people who don't own the project", async () => {
+    renderModal(false);
+    expect(await screen.findByRole("dialog", { name: "Shared project" })).toBeInTheDocument();
   });
 
   it("shows pending people with a resend control", async () => {

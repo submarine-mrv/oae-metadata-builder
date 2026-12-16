@@ -114,7 +114,7 @@ describe("sharing visibility", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "People" }));
     expect(
-      await screen.findByRole("dialog", { name: "People on this project" }),
+      await screen.findByRole("dialog", { name: "Shared project" }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     expect(mocks.copy).toHaveBeenCalledWith("overview", projectId);
