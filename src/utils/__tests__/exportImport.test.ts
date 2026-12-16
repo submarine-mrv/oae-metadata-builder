@@ -18,3 +18,40 @@ describe("buildMetadataDocument", () => {
     expect(document.schema_version).toBe(getSchemaVersion());
   });
 });
+
+describe("buildMetadataDocument selection by record id", () => {
+  const record = (id: string, formData: Record<string, unknown>) =>
+    ({ id, name: id, createdAt: 0, updatedAt: 0, formData }) as never;
+  const experiments = [
+    record("e1", { experiment_id: "SAME" }),
+    record("e2", { experiment_id: "SAME" }),
+  ];
+  const datasets = [record("d1", { name: "One" }), record("d2", { name: "Two" })];
+
+  it("exports only the experiments and datasets named by id", () => {
+    const document = buildMetadataDocument({}, experiments, datasets, {
+      experimentIds: ["e2"],
+      datasetIds: ["d1"],
+    });
+    expect(document.experiments).toEqual([experiments[1].formData]);
+    expect(document.datasets).toEqual([datasets[0].formData]);
+  });
+
+  it("selects by record id when two experiments share an experiment_id", () => {
+    const document = buildMetadataDocument({}, experiments, datasets, { experimentIds: ["e1"] });
+    expect(document.experiments).toHaveLength(1);
+    expect(document.experiments?.[0]).toBe(experiments[0].formData);
+  });
+
+  it("exports everything when no ids are given", () => {
+    const document = buildMetadataDocument({}, experiments, datasets);
+    expect(document.experiments).toHaveLength(2);
+    expect(document.datasets).toHaveLength(2);
+  });
+
+  it("exports none of a kind given an empty id list", () => {
+    const document = buildMetadataDocument({}, experiments, datasets, { experimentIds: [] });
+    expect(document.experiments).toEqual([]);
+    expect(document.datasets).toHaveLength(2);
+  });
+});

@@ -24,6 +24,9 @@ function asImportRecord(raw: unknown): Record<string, unknown> {
 export interface ExportOptions {
   /** Which sections to include in the export. Defaults to all sections. */
   selectedSections?: string[];
+  /** Record ids to include; omitted means every record. */
+  experimentIds?: string[];
+  datasetIds?: string[];
 }
 
 /**
@@ -53,6 +56,14 @@ export function buildMetadataDocument(
   const includeDatasets = selectedSections.includes("dataset");
 
   const cleanedProjectData = includeProject ? projectData : {};
+  const experimentIds = options?.experimentIds;
+  const datasetIds = options?.datasetIds;
+  const chosenExperiments = experimentIds
+    ? experiments.filter((experiment) => experimentIds.includes(experiment.id))
+    : experiments;
+  const chosenDatasets = datasetIds
+    ? datasets.filter((dataset) => datasetIds.includes(dataset.id))
+    : datasets;
 
   // Build Container object matching schema structure
   return {
@@ -60,8 +71,8 @@ export function buildMetadataDocument(
     schema_version: getSchemaVersion(),
     metadata_builder_version: import.meta.env.VITE_BUILDER_VERSION ?? "",
     project: cleanedProjectData,
-    experiments: includeExperiments ? experiments.map((exp) => exp.formData) : [],
-    datasets: includeDatasets ? datasets.map((ds) => ds.formData) : [],
+    experiments: includeExperiments ? chosenExperiments.map((exp) => exp.formData) : [],
+    datasets: includeDatasets ? chosenDatasets.map((ds) => ds.formData) : [],
   };
 }
 
