@@ -11,7 +11,9 @@ import {
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import {
+  IconChevronDown,
   IconDotsVertical,
+  IconPlus,
   IconDownload,
   IconFileImport,
   IconHelp,
@@ -37,6 +39,7 @@ import {
 } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
 import type { EntityPage } from "@/workspace/slugs";
+import { hdrOpt } from "@/spike/hdrOpt";
 import { ProjectSyncIndicator } from "@/workspace/sync";
 import { projectSyncStatusAtom } from "@/workspace/syncState";
 import { useCurrentEntityPage, useEntityNavigate } from "@/workspace/useEntityNavigate";
@@ -157,14 +160,38 @@ export default function Navigation() {
             {/* Import/Export buttons visible on desktop only */}
             {!isMobile && (
               <>
-                <Button
-                  variant="light"
-                  leftSection={<IconFileImport size={16} />}
-                  onClick={importFlow.openFilePicker}
-                >
-                  Import
-                </Button>
-                {hasActiveProject && (
+                {hdrOpt === "today" && (
+                  <Button
+                    variant="light"
+                    leftSection={<IconFileImport size={16} />}
+                    onClick={importFlow.openFilePicker}
+                  >
+                    Import
+                  </Button>
+                )}
+                {hdrOpt === "A" && (
+                  <Menu shadow="md" width={220} position="bottom-end">
+                    <Menu.Target>
+                      <Button
+                        variant="light"
+                        leftSection={<IconPlus size={16} />}
+                        rightSection={<IconChevronDown size={14} />}
+                      >
+                        New
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item leftSection={<IconPlus size={16} />}>New project</Menu.Item>
+                      <Menu.Item
+                        leftSection={<IconFileImport size={16} />}
+                        onClick={importFlow.openFilePicker}
+                      >
+                        Import from file…
+                      </Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                )}
+                {hasActiveProject && hdrOpt !== "B" && (
                   <Button
                     variant="outline"
                     leftSection={<IconDownload size={16} />}

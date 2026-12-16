@@ -15,6 +15,7 @@ import {
 import {
   IconCircleCheck,
   IconCopy,
+  IconDownload,
   IconDatabase,
   IconFlask,
   IconFolder,
@@ -55,6 +56,7 @@ import {
 } from "@/workspace/useProjectAccess";
 import { useProjectTransition } from "@/workspace/useProjectTransition";
 import ProjectBar from "./ProjectBar";
+import { hdrOpt } from "@/spike/hdrOpt";
 import ShareProjectModal from "./ShareProjectModal";
 
 export default function OverviewPage() {
@@ -367,6 +369,18 @@ export default function OverviewPage() {
                           </Group>
                           {canEdit && (
                             <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
+                              {hdrOpt === "B" && (
+                                <ActionIcon
+                                  variant="subtle"
+                                  color="gray"
+                                  size="md"
+                                  title="Export experiment"
+                                  aria-label="Export experiment"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <IconDownload size={16} />
+                                </ActionIcon>
+                              )}
                               <ActionIcon
                                 variant="subtle"
                                 color="gray"
@@ -493,6 +507,18 @@ export default function OverviewPage() {
                           </Group>
                           {canEdit && (
                             <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
+                              {hdrOpt === "B" && (
+                                <ActionIcon
+                                  variant="subtle"
+                                  color="gray"
+                                  size="md"
+                                  title="Export dataset"
+                                  aria-label="Export dataset"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <IconDownload size={16} />
+                                </ActionIcon>
+                              )}
                               <ActionIcon
                                 variant="subtle"
                                 color="gray"

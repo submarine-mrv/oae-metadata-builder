@@ -1,5 +1,12 @@
 import { Button, Group, Menu, Text } from "@mantine/core";
-import { IconCheck, IconChevronDown, IconFolders, IconPlus } from "@tabler/icons-react";
+import {
+  IconCheck,
+  IconChevronDown,
+  IconFileImport,
+  IconFolders,
+  IconPlus,
+} from "@tabler/icons-react";
+import { hdrOpt } from "@/spike/hdrOpt";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import { createProjectAtom, switchProjectAtom } from "@/state/actions";
@@ -92,6 +99,9 @@ export default function ProjectSwitcher() {
           <Menu.Item leftSection={<IconPlus size={16} />} onClick={handleNew}>
             New project
           </Menu.Item>
+          {(hdrOpt === "B" || hdrOpt === "C") && (
+            <Menu.Item leftSection={<IconFileImport size={16} />}>Import from file…</Menu.Item>
+          )}
           <Menu.Item
             leftSection={<IconFolders size={16} />}
             onClick={() => transition(() => navigate({ to: "/projects" }))}

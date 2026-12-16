@@ -1,5 +1,6 @@
 import { Button, Group, Text, Title } from "@mantine/core";
-import { IconUsers } from "@tabler/icons-react";
+import { IconDownload, IconFileImport, IconUsers } from "@tabler/icons-react";
+import { hdrOpt } from "@/spike/hdrOpt";
 import dayjs from "dayjs";
 import { useCallback, useState } from "react";
 import ProjectPublicationControl from "@/workspace/ProjectPublicationControl";
@@ -51,6 +52,16 @@ export default function ProjectBar({
         </Text>
       </div>
       <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+        {(hdrOpt === "B" || hdrOpt === "C") && (
+          <Button variant="default" leftSection={<IconFileImport size={16} />}>
+            Import
+          </Button>
+        )}
+        {hdrOpt === "B" && (
+          <Button variant="default" leftSection={<IconDownload size={16} />}>
+            Export
+          </Button>
+        )}
         {signedIn && access && (
           <Button variant="default" leftSection={<IconUsers size={16} />} onClick={onShare}>
             {owner ? "Share" : "Shared"}
