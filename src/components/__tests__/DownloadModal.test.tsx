@@ -109,4 +109,13 @@ describe("DownloadModal", () => {
       datasetIds: ["d1"],
     });
   });
+
+  it("scrolls the tree on its own so the footer stays in view", () => {
+    renderDialog();
+    const scroller = box("CTD casts").closest("[data-export-tree]") as HTMLElement;
+    expect(scroller).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Download JSON" }).closest("[data-export-tree]"),
+    ).toBeNull();
+  });
 });

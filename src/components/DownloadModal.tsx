@@ -1,4 +1,14 @@
-import { ActionIcon, Badge, Button, Checkbox, Group, Modal, Stack, Text } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  ScrollArea,
+  Stack,
+  Text,
+} from "@mantine/core";
 import {
   IconChevronDown,
   IconCircleDashed,
@@ -245,36 +255,39 @@ export default function DownloadModal({
   const { tree } = dialog;
   return (
     <Modal opened={opened} onClose={onClose} title="Export metadata" centered size={600}>
-      <Stack gap={0}>
-        <Row
-          label={dialog.projectName}
-          group
-          icon={<IconFolder size={16} />}
-          state={rootState(tree, dialog.selection) === "all" ? "all" : "some"}
-          indents={[]}
-          onToggle={dialog.toggleRoot}
-        />
-        <Row
-          label="Project metadata"
-          icon={<IconFileText size={16} />}
-          state="locked"
-          indents={[tree.length ? "branch" : "last"]}
-          extra={
-            <>
-              <Note>always included</Note>
-              <Status status={dialog.project} />
-            </>
-          }
-        />
-        {tree.map((branch, index) => (
-          <Branch
-            key={branchKey(branch)}
-            branch={branch}
-            last={index === tree.length - 1}
-            dialog={dialog}
+      {/* The tree scrolls on its own so the footer stays in view on large projects. */}
+      <ScrollArea.Autosize mah="60vh" type="auto" data-export-tree>
+        <Stack gap={0}>
+          <Row
+            label={dialog.projectName}
+            group
+            icon={<IconFolder size={16} />}
+            state={rootState(tree, dialog.selection) === "all" ? "all" : "some"}
+            indents={[]}
+            onToggle={dialog.toggleRoot}
           />
-        ))}
-      </Stack>
+          <Row
+            label="Project metadata"
+            icon={<IconFileText size={16} />}
+            state="locked"
+            indents={[tree.length ? "branch" : "last"]}
+            extra={
+              <>
+                <Note>always included</Note>
+                <Status status={dialog.project} />
+              </>
+            }
+          />
+          {tree.map((branch, index) => (
+            <Branch
+              key={branchKey(branch)}
+              branch={branch}
+              last={index === tree.length - 1}
+              dialog={dialog}
+            />
+          ))}
+        </Stack>
+      </ScrollArea.Autosize>
       <Group
         justify="space-between"
         mt="md"
