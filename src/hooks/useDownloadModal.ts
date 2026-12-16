@@ -78,7 +78,7 @@ export function useDownloadModal({
   getData,
   getScope,
 }: {
-  /** Called when the dialog opens and on download. */
+  /** Read when the dialog opens. */
   getData: () => ExportData;
   /** The page Export was opened from. */
   getScope: () => ExportScope;
@@ -134,11 +134,13 @@ export function useDownloadModal({
     [snapshot],
   );
 
+  // Downloads the records the dialog showed, so the tree and the file can't disagree.
   const handleDownload = useCallback(() => {
-    const { projectData, experiments, datasets } = getData();
+    if (!snapshot) return;
+    const { projectData, experiments, datasets } = snapshot.data;
     exportMetadata(projectData, experiments, datasets, exportedIds(tree, selection));
     setShowModal(false);
-  }, [getData, tree, selection]);
+  }, [snapshot, tree, selection]);
 
   return {
     showModal,

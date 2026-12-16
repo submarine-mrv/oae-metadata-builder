@@ -116,4 +116,24 @@ describe("useDownloadModal", () => {
     const view = open({ page: "all" }, state as unknown as Data);
     expect(view.result.current.incomplete).toBe(0);
   });
+
+  it("downloads the records the dialog showed, even if they change while it is open", () => {
+    let current: Data = full;
+    const view = renderHook(() =>
+      useDownloadModal({ getData: () => current, getScope: () => ({ page: "dataset", id: "d3" }) }),
+    );
+    act(() => view.result.current.openModal());
+    // A collaborator moves Glider transect to Dosing trial A while the dialog is open.
+    current = {
+      ...full,
+      datasets: full.datasets.map((d) =>
+        d.id === "d3" ? { ...d, linking: { linkedExperimentInternalId: "e1" } } : d,
+      ) as DatasetRecord[],
+    };
+    act(() => view.result.current.handleDownload());
+    expect(exportMetadata).toHaveBeenCalledWith(full.projectData, full.experiments, full.datasets, {
+      experimentIds: ["e2"],
+      datasetIds: ["d3"],
+    });
+  });
 });
