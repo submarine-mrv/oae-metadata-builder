@@ -9,7 +9,6 @@ import {
   ScrollArea,
   Stack,
   Text,
-  Tooltip,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
@@ -20,7 +19,7 @@ import {
   IconFlask,
   IconFolder,
 } from "@tabler/icons-react";
-import { type MouseEvent, type ReactNode, useState } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import {
   branchKey,
   type ExportDialogState,
@@ -65,7 +64,6 @@ function Row({
   italic,
 }: RowProps) {
   const locked = state === "locked";
-  const [truncated, setTruncated] = useState(false);
   // The checkbox's own click already toggles; the rest of the row does it too.
   const onRowClick = (event: MouseEvent) => {
     const target = event.target as HTMLElement;
@@ -123,19 +121,10 @@ function Row({
         onChange={() => onToggle?.()}
       />
       <span className={classes.icon}>{icon}</span>
-      <Tooltip label={label} openDelay={500} disabled={!truncated} multiline maw={420}>
-        <Text
-          size="sm"
-          className={classes.name}
-          fs={italic ? "italic" : undefined}
-          onMouseEnter={(event) => {
-            const el = event.currentTarget;
-            setTruncated(el.scrollWidth > el.clientWidth);
-          }}
-        >
-          {label}
-        </Text>
-      </Tooltip>
+      {/* The browser's own tooltip shows a truncated name in full. */}
+      <Text size="sm" className={classes.name} fs={italic ? "italic" : undefined} title={label}>
+        {label}
+      </Text>
       {extra}
     </div>
   );
@@ -270,6 +259,11 @@ export default function DownloadModal({
   const { tree } = dialog;
   return (
     <Modal opened={opened} onClose={onClose} title="Export metadata" centered size={600}>
+      <Text size="sm" c="dimmed" mb="sm">
+        When exporting metadata for upload alongside submission to a data repository, the metadata
+        file should only include the datasets relevant to that submission. Select the datasets that
+        will sit under that DOI so the metadata matches what's published.
+      </Text>
       {/* The tree scrolls on its own so the footer stays in view on large projects. */}
       <ScrollArea.Autosize
         mah="60vh"
