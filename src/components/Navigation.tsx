@@ -39,6 +39,7 @@ import {
 } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
 import type { EntityPage } from "@/workspace/slugs";
+import HdrOptSwitcher from "@/spike/HdrOptSwitcher";
 import { hdrOpt } from "@/spike/hdrOpt";
 import { ProjectSyncIndicator } from "@/workspace/sync";
 import { projectSyncStatusAtom } from "@/workspace/syncState";
@@ -325,6 +326,7 @@ export default function Navigation() {
       />
 
       <ImportFlow flow={importFlow} />
+      <HdrOptSwitcher />
     </>
   );
 }
