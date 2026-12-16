@@ -147,7 +147,9 @@ describe("explicit project publication", () => {
     );
     expect(screen.queryByRole("button", { name: "More publish actions" })).not.toBeInTheDocument();
     await openReview();
-    expect(screen.getByText("This metadata will be public")).toBeInTheDocument();
+    expect(
+      screen.getByText(/This publishes the whole project, with its 1 experiment and 1 dataset, to/),
+    ).toBeInTheDocument();
     expect(mocks.publish).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Publish project" }));
     await waitFor(() =>
@@ -264,9 +266,9 @@ describe("explicit project publication", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await chooseUnpublish();
-    await screen.findByText("Unpublish this project?");
+    await screen.findByText(/This hides the project and all its experiments and datasets from/);
     expect(mocks.unpublish).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm unpublish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
     await waitFor(() => expect(mocks.unpublish).toHaveBeenCalledWith("publication-draft"));
   });
 
@@ -289,11 +291,9 @@ describe("explicit project publication", () => {
     await screen.findByRole("button", { name: "Published" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await chooseUnpublish();
-    await screen.findByText("Unpublish this project?");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Confirm unpublish" })).toBeEnabled(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Confirm unpublish" }));
+    await screen.findByText(/This hides the project and all its experiments and datasets from/);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Unpublish" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
     await waitFor(() => expect(mocks.unpublish).toHaveBeenCalledWith("publication-draft"));
     expect(flush).not.toHaveBeenCalled();
     expect(store.get(workspaceAtom)).toBe(before);
@@ -414,5 +414,17 @@ describe("explicit project publication", () => {
     mocks.status.mockResolvedValue(status);
     const { onStatusChange } = setup();
     await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(status));
+  });
+
+  it("describes an update as replacing the published version", async () => {
+    const original = publicationProject();
+    mocks.status.mockResolvedValue(publishedStatus(original));
+    const edited = structuredClone(original);
+    edited.state.projectData.description = "Changed";
+    setup(edited);
+    await openReview();
+    expect(
+      screen.getByText(/This replaces the published version of the whole project, with its/),
+    ).toBeInTheDocument();
   });
 });

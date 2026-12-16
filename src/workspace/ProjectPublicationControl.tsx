@@ -218,6 +218,11 @@ function PublicationControl({
           : "changed";
   const experimentCount = review?.state.experiments.length ?? 0;
   const datasetCount = review?.state.datasets.length ?? 0;
+  const oaedataLink = (
+    <Anchor href="https://oaedata.org" target="_blank" rel="noopener noreferrer" size="sm">
+      oaedata.org
+    </Anchor>
+  );
   const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
   const reviewPage = (blocker: (typeof blockers)[number]) => {
     setReview(null);
@@ -252,12 +257,6 @@ function PublicationControl({
       >
         {review && (
           <Stack>
-            {status?.published && (
-              <Text size="sm">
-                Currently published as {status.projectId}. Draft edits do not change this
-                publication until you publish again.
-              </Text>
-            )}
             {statusError && (
               <Alert color="red" title="Publication status unavailable">
                 <Text size="sm">{statusError}</Text>
@@ -275,18 +274,13 @@ function PublicationControl({
             )}
             {mode === "publish" ? (
               <>
-                <Text>
-                  This publishes the whole project, with its {plural(experimentCount, "experiment")}{" "}
-                  and {plural(datasetCount, "dataset")}, to the Data Commons at{" "}
-                  <Anchor href="https://oaedata.org" target="_blank" rel="noopener noreferrer">
-                    oaedata.org
-                  </Anchor>
-                  .
+                <Text size="sm">
+                  {status?.published
+                    ? "This replaces the published version of the whole project, with its"
+                    : "This publishes the whole project, with its"}{" "}
+                  {plural(experimentCount, "experiment")} and {plural(datasetCount, "dataset")},{" "}
+                  {status?.published ? "on" : "to"} {oaedataLink}.
                 </Text>
-                <Alert color="hadal.9" title="This metadata will be public">
-                  Anyone can read and download it without signing in, including names, emails,
-                  identifiers and access links. It replaces the version published before.
-                </Alert>
                 {blockers.length > 0 ? (
                   <Alert color="red" title="Fix these before publishing">
                     <Table withRowBorders={false} verticalSpacing={4} horizontalSpacing={0}>
@@ -331,10 +325,10 @@ function PublicationControl({
                 )}
               </>
             ) : (
-              <Alert color="hadal.9" title="Unpublish this project?">
-                This hides the entire project from new Data Commons reads. Your draft and saved
-                metadata remain intact. Previously downloaded copies cannot be recalled.
-              </Alert>
+              <Text size="sm">
+                This hides the project and all its experiments and datasets from {oaedataLink}. Your
+                draft stays as it is.
+              </Text>
             )}
             {actionError && (
               <Alert color="red" title="Publication not completed">
@@ -358,7 +352,7 @@ function PublicationControl({
                 onClick={submit}
               >
                 {mode === "unpublish"
-                  ? "Confirm unpublish"
+                  ? "Unpublish"
                   : status?.published
                     ? "Update publication"
                     : "Publish project"}

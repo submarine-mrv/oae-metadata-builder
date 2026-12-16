@@ -135,14 +135,13 @@ the publish date. The Projects list shows a globe icon only for projects
 confirmed as public, and a people icon with the member count on projects the
 user owns and has shared. All project,
 experiment and dataset metadata must pass validation. The review dialog lists
-each page with validation errors and a Review link that opens it. The confirmation explains
-that names, emails, identifiers and access links become publicly downloadable.
+each page with validation errors and a Review link that opens it.
 Publishing first saves the private draft and refuses to publish if that save
 fails or the reviewed content changes.
 
 - **Publish project / Update publication** atomically replaces the public tree.
   Removed experiments and datasets disappear from the publication.
-- **Unpublish** followed by **Confirm unpublish** hides the whole tree from fresh anonymous
+- **Unpublish** from the caret menu, then **Unpublish** in the dialog, hides the whole tree from fresh anonymous
   reads without deleting metadata or the private draft. Existing downloads and
   already-open browser pages cannot be recalled. Unpublishing does not depend
   on private draft saves, so a draft conflict cannot prevent hiding public data.
