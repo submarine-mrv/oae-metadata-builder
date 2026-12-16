@@ -1,9 +1,27 @@
 import { Button, Menu } from "@mantine/core";
 import { IconCheck, IconChevronDown } from "@tabler/icons-react";
+import type { ReactElement } from "react";
+import classes from "./PublishSplitButton.module.css";
 
 export type PublishButtonState = "loading" | "unpublished" | "changed" | "unchanged" | "error";
 
-/** Publish as the main action, with Unpublish under a caret once the project is published. */
+function UnpublishMenu({ target, onUnpublish }: { target: ReactElement; onUnpublish(): void }) {
+  return (
+    <Menu position="bottom-end" shadow="md" withinPortal>
+      <Menu.Target>{target}</Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item color="red" onClick={onUnpublish}>
+          Unpublish
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
+/**
+ * Publish, with Unpublish under a caret once published. With nothing to publish it is a single
+ * "Published" button that opens the menu.
+ */
 export default function PublishSplitButton({
   state,
   onPublish,
@@ -13,38 +31,43 @@ export default function PublishSplitButton({
   onPublish(): void;
   onUnpublish(): void;
 }) {
-  const published = state === "changed" || state === "unchanged";
-  const unchanged = state === "unchanged";
-  const variant = unchanged ? "outline" : "filled";
-  const main = (
-    <Button
-      variant={variant}
-      disabled={state === "loading" || unchanged}
-      title={unchanged ? "There are no unpublished changes." : "Publish this project"}
-      leftSection={unchanged ? <IconCheck size={16} /> : undefined}
-      onClick={onPublish}
-    >
-      {state === "changed" ? "Publish updates" : unchanged ? "Published" : "Publish"}
-    </Button>
-  );
-  // One group in every state, so the main button keeps its identity as the state changes.
+  if (state === "unchanged") {
+    return (
+      <UnpublishMenu
+        onUnpublish={onUnpublish}
+        target={
+          <Button
+            variant="default"
+            leftSection={<IconCheck size={16} color="var(--mantine-color-green-7)" />}
+            rightSection={<IconChevronDown size={16} />}
+            title="There are no unpublished changes."
+          >
+            Published
+          </Button>
+        }
+      />
+    );
+  }
+  if (state !== "changed") {
+    return (
+      <Button disabled={state === "loading"} title="Publish this project" onClick={onPublish}>
+        Publish
+      </Button>
+    );
+  }
   return (
-    <Button.Group>
-      {main}
-      {published && (
-        <Menu position="bottom-end" shadow="md" withinPortal>
-          <Menu.Target>
-            <Button variant={variant} px={8} aria-label="More publish actions">
-              <IconChevronDown size={16} />
-            </Button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item color="red" onClick={onUnpublish}>
-              Unpublish
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      )}
+    <Button.Group className={classes.split}>
+      <Button title="Publish this project" onClick={onPublish}>
+        Publish updates
+      </Button>
+      <UnpublishMenu
+        onUnpublish={onUnpublish}
+        target={
+          <Button px={8} className={classes.caret} aria-label="More publish actions">
+            <IconChevronDown size={16} />
+          </Button>
+        }
+      />
     </Button.Group>
   );
 }

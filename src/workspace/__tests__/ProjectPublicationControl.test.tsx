@@ -81,15 +81,20 @@ function setup(
   return { store, flush, onPublishedChange, onStatusChange, ...view };
 }
 
+/** Published with no changes: one button, its menu holds Unpublish. */
+const publishedMenu = () => screen.queryByRole("button", { name: "Published" });
+const publishUpdates = () => screen.queryByRole("button", { name: "Publish updates" });
+
 async function chooseUnpublish() {
-  fireEvent.click(await screen.findByRole("button", { name: "More publish actions" }));
+  await waitFor(() => expect(publishedMenu() ?? publishUpdates()).not.toBeNull());
+  fireEvent.click(publishedMenu() ?? screen.getByRole("button", { name: "More publish actions" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Unpublish" }));
 }
 
 async function openReview() {
-  const button = screen.getByRole("button", { name: /^(Publish|Publish updates)$/ });
-  await waitFor(() => expect(button).toBeEnabled());
-  fireEvent.click(button);
+  const button = () => screen.getByRole("button", { name: /^(Publish|Publish updates)$/ });
+  await waitFor(() => expect(button()).toBeEnabled());
+  fireEvent.click(button());
   await waitFor(() => expect(mocks.status).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByText("Checking status")).not.toBeInTheDocument());
 }
@@ -169,9 +174,8 @@ describe("explicit project publication", () => {
         }),
       ),
     );
-    expect(await screen.findByRole("button", { name: "Published" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Published" })).toBeEnabled();
     await waitFor(() => expect(onPublishedChange).toHaveBeenLastCalledWith(true));
-    expect(screen.getByRole("button", { name: "More publish actions" })).toBeInTheDocument();
   });
 
   it("blocks publication when a required dataset field is empty", async () => {
@@ -187,57 +191,45 @@ describe("explicit project publication", () => {
     expect(mocks.publish).not.toHaveBeenCalled();
   });
 
-  it("only enables updates for changed metadata and disables them again after publishing", async () => {
+  it("only offers updates for changed metadata, and offers them again after edits", async () => {
     const original = publicationProject();
     mocks.status.mockResolvedValue(publishedStatus(original));
     const { store } = setup(original);
-    const button = await screen.findByRole("button", { name: "Published" });
-    expect(button).toBeDisabled();
-    expect(screen.getByRole("button", { name: "More publish actions" })).toBeEnabled();
-    fireEvent.click(button);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(mocks.publish).not.toHaveBeenCalled();
+    const set = (project: typeof original) =>
+      act(() => store.set(workspaceAtom, (workspace) => ({ ...workspace, projects: [project] })));
+    await screen.findByRole("button", { name: "Published" });
+    expect(publishUpdates()).toBeNull();
+    expect(screen.queryByRole("button", { name: "More publish actions" })).toBeNull();
 
     const metadataUnchanged = structuredClone(original);
     metadataUnchanged.updatedAt++;
     metadataUnchanged.state.datasets[0].updatedAt++;
     metadataUnchanged.state.nextDatasetId++;
-    act(() =>
-      store.set(workspaceAtom, (workspace) => ({
-        ...workspace,
-        projects: [metadataUnchanged],
-      })),
-    );
-    expect(button).toBeDisabled();
+    set(metadataUnchanged);
+    expect(publishedMenu()).not.toBeNull();
 
     const edited = structuredClone(original);
     edited.state.datasets[0].formData.description = "Updated dataset metadata";
-    act(() =>
-      store.set(workspaceAtom, (workspace) => ({
-        ...workspace,
-        projects: [edited],
-      })),
-    );
-    expect(button).toBeEnabled();
-    act(() =>
-      store.set(workspaceAtom, (workspace) => ({
-        ...workspace,
-        projects: [original],
-      })),
-    );
-    expect(button).toBeDisabled();
+    set(edited);
+    expect(publishUpdates()).toBeEnabled();
+    expect(publishedMenu()).toBeNull();
+    set(original);
+    expect(publishedMenu()).not.toBeNull();
 
-    act(() =>
-      store.set(workspaceAtom, (workspace) => ({
-        ...workspace,
-        projects: [edited],
-      })),
-    );
+    set(edited);
     mocks.publish.mockResolvedValue(publishedStatus(edited));
     await openReview();
     fireEvent.click(screen.getByRole("button", { name: "Update publication" }));
     await waitFor(() => expect(mocks.publish).toHaveBeenCalledOnce());
-    await waitFor(() => expect(button).toBeDisabled());
+    await waitFor(() => expect(publishedMenu()).not.toBeNull());
+  });
+
+  it("opens Unpublish from the Published button's menu without a publish dialog", async () => {
+    mocks.status.mockResolvedValue(publishedStatus());
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Published" }));
+    expect(await screen.findByRole("menuitem", { name: "Unpublish" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("blocks a redundant update when the refreshed publication already contains the reviewed edit", async () => {
