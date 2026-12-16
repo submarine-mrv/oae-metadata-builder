@@ -209,4 +209,16 @@ describe("ShareProjectModal", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Role for pending@example.com" }));
     expect(await screen.findByRole("menuitem", { name: "Remove access" })).toBeDisabled();
   });
+
+  it("disables Add while a member change saves", async () => {
+    members.setRole.mockReturnValueOnce(new Promise(() => {}));
+    renderModal(true);
+    await screen.findByText("bob@example.com");
+    fireEvent.change(screen.getByLabelText("Add by email"), {
+      target: { value: "ada@example.org" },
+    });
+    await memberAction("bob@example.com", "Viewer");
+    await waitFor(() => expect(members.setRole).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+  });
 });

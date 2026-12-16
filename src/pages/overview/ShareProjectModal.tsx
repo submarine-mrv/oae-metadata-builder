@@ -194,7 +194,8 @@ export default function ShareProjectModal({
                 <Button
                   onClick={() => void add()}
                   loading={busy === "add"}
-                  disabled={!email.trim()}
+                  // A save already in progress would drop this one.
+                  disabled={!email.trim() || (busy !== null && busy !== "add")}
                 >
                   Add
                 </Button>
