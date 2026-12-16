@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DatasetRecord, ExperimentRecord } from "@/types/forms";
 import {
   defaultExportSelection,
+  exportScopeFromPath,
   linkedExperiment,
   orphanedDatasets,
   unlinkedDatasets,
@@ -125,5 +126,31 @@ describe("selection warnings", () => {
     expect(unlinkedDatasets(selection([], ["d4"]), experiments, datasets)).toEqual([d4]);
     expect(unlinkedDatasets(selection([], ["d1"]), experiments, datasets)).toEqual([]);
     expect(unlinkedDatasets(selection([], []), experiments, datasets)).toEqual([]);
+  });
+});
+
+describe("exportScopeFromPath", () => {
+  it("reads the experiment id from an experiment page", () => {
+    expect(exportScopeFromPath("/projects/p1/experiments/e-9")).toEqual({
+      page: "experiment",
+      id: "e-9",
+    });
+  });
+
+  it("reads the dataset id from a dataset page", () => {
+    expect(exportScopeFromPath("/projects/p1/datasets/d%201")).toEqual({
+      page: "dataset",
+      id: "d 1",
+    });
+  });
+
+  it("scopes every other page to everything", () => {
+    expect(exportScopeFromPath("/projects/p1")).toEqual({ page: "all" });
+    expect(exportScopeFromPath("/projects/p1/metadata")).toEqual({ page: "all" });
+  });
+
+  it("falls back to everything for a page whose record no longer exists", () => {
+    const scope = exportScopeFromPath("/projects/p1/experiments/deleted");
+    expect(defaultExportSelection(scope, experiments, datasets)).toEqual(everything);
   });
 });

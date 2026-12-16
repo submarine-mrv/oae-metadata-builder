@@ -30,15 +30,13 @@ import { useDownloadModal } from "@/hooks/useDownloadModal";
 import { useImportFlow } from "@/hooks/useImportFlow";
 import { toggleJsonPreviewAtom } from "@/state/actions";
 import {
-  activeDatasetIdAtom,
-  activeExperimentIdAtom,
   activeProjectIdAtom,
   projectCountAtom,
   projectStateAtom,
   showJsonPreviewAtom,
 } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
-import type { ExportScope } from "@/utils/exportSelection";
+import { exportScopeFromPath } from "@/utils/exportSelection";
 import type { EntityPage } from "@/workspace/slugs";
 import { ProjectSyncIndicator } from "@/workspace/sync";
 import { projectSyncStatusAtom } from "@/workspace/syncState";
@@ -62,18 +60,11 @@ export default function Navigation() {
   const goTo = useEntityNavigate();
   const importFlow = useImportFlow();
 
-  const entityPage = useCurrentEntityPage();
+  const pathname = useLocation({ select: (s) => s.pathname });
   const exportDialog = useDownloadModal({
     // Read on open and download, so the header doesn't re-render on every edit.
     getData: () => store.get(projectStateAtom),
-    getScope: (): ExportScope => {
-      const experimentId = store.get(activeExperimentIdAtom);
-      const datasetId = store.get(activeDatasetIdAtom);
-      if (entityPage === "experiment" && experimentId)
-        return { page: "experiment", id: experimentId };
-      if (entityPage === "dataset" && datasetId) return { page: "dataset", id: datasetId };
-      return { page: "all" };
-    },
+    getScope: () => exportScopeFromPath(pathname),
   });
 
   const handleNavigation = (value: string) => {
@@ -81,7 +72,7 @@ export default function Navigation() {
     else goTo(value === "project" ? "metadata" : (value as EntityPage));
   };
 
-  const pathname = useLocation({ select: (s) => s.pathname });
+  const entityPage = useCurrentEntityPage();
   const currentTab =
     pathname === "/how-to" ? "how-to" : entityPage === "metadata" ? "project" : (entityPage ?? "");
 

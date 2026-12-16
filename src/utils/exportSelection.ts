@@ -13,6 +13,17 @@ export type ExportScope =
   | { page: "experiment"; id: string }
   | { page: "dataset"; id: string };
 
+/**
+ * The scope for the page at `pathname`, from the record id in the URL. The selection atoms
+ * fall back to the first record when the URL's record is gone, so they can't be used here.
+ */
+export function exportScopeFromPath(pathname: string): ExportScope {
+  const match = /\/(experiments|datasets)\/([^/]+)/.exec(pathname);
+  if (!match) return { page: "all" };
+  const id = decodeURIComponent(match[2]);
+  return match[1] === "experiments" ? { page: "experiment", id } : { page: "dataset", id };
+}
+
 /** linking.linkedExperimentInternalId first, then a match on the experiment_id string. */
 export function linkedExperiment(
   dataset: DatasetRecord,

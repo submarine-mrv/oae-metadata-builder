@@ -39,14 +39,14 @@ export interface ExportOptions {
  * - datasets: array of Dataset objects (top-level)
  *
  * @param projectData - Project form data
- * @param experiments - Array of experiment states
- * @param datasets - Array of dataset states
+ * @param allExperiments - Array of experiment states
+ * @param allDatasets - Array of dataset states
  * @param options - Export options including section selection
  */
 export function buildMetadataDocument(
   projectData: DraftProject,
-  experiments: ExperimentRecord[],
-  datasets: DatasetRecord[],
+  allExperiments: ExperimentRecord[],
+  allDatasets: DatasetRecord[],
   options?: ExportOptions,
 ): ExportContainer {
   // Determine which sections to include (default to all)
@@ -58,12 +58,12 @@ export function buildMetadataDocument(
   const cleanedProjectData = includeProject ? projectData : {};
   const experimentIds = options?.experimentIds;
   const datasetIds = options?.datasetIds;
-  const chosenExperiments = experimentIds
-    ? experiments.filter((experiment) => experimentIds.includes(experiment.id))
-    : experiments;
-  const chosenDatasets = datasetIds
-    ? datasets.filter((dataset) => datasetIds.includes(dataset.id))
-    : datasets;
+  const experiments = experimentIds
+    ? allExperiments.filter((experiment) => experimentIds.includes(experiment.id))
+    : allExperiments;
+  const datasets = datasetIds
+    ? allDatasets.filter((dataset) => datasetIds.includes(dataset.id))
+    : allDatasets;
 
   // Build Container object matching schema structure
   return {
@@ -71,8 +71,8 @@ export function buildMetadataDocument(
     schema_version: getSchemaVersion(),
     metadata_builder_version: import.meta.env.VITE_BUILDER_VERSION ?? "",
     project: cleanedProjectData,
-    experiments: includeExperiments ? chosenExperiments.map((exp) => exp.formData) : [],
-    datasets: includeDatasets ? chosenDatasets.map((ds) => ds.formData) : [],
+    experiments: includeExperiments ? experiments.map((exp) => exp.formData) : [],
+    datasets: includeDatasets ? datasets.map((ds) => ds.formData) : [],
   };
 }
 
