@@ -5,11 +5,18 @@ import {
   defaultExportSelection,
   type ExportScope,
   type ExportSelection,
-  linkedExperiment,
-  orphanedDatasets,
-  unlinkedDatasets,
 } from "@/utils/exportSelection";
+import {
+  buildExportTree,
+  type ExportBranch,
+  exportedIds,
+  toggleBranch as toggleBranchIn,
+  toggleDataset as toggleDatasetIn,
+  toggleExperimentMetadata as toggleMetadataIn,
+  toggleRoot as toggleRootIn,
+} from "@/utils/exportTree";
 import { validateDataset, validateExperiment, validateProject } from "@/utils/validation";
+import { UNNAMED_PROJECT } from "@/workspace/types";
 
 interface ExportData {
   projectData: DraftProject;
@@ -17,184 +24,138 @@ interface ExportData {
   datasets: DatasetRecord[];
 }
 
-export type ExportSectionKey = "project" | "experiment" | "dataset";
-
-export interface ExportItem {
-  id: string;
+export interface ExportRecordStatus {
   name: string;
   missingFields: number;
-  selected: boolean;
-  /** Datasets only: linked experiment's name, or "No experiment". */
-  context?: string;
 }
 
-export interface ExportSectionState {
-  key: ExportSectionKey;
-  label: string;
-  /** The project section has one item. */
-  items: ExportItem[];
-  /** Set when the section has no data. */
-  disabledReason?: string;
-}
+/** Collapse key for the branch of datasets with no experiment. */
+export const UNLINKED_BRANCH = "unlinked";
 
-interface UseDownloadModalProps {
-  /** Called when the modal opens and on download. */
-  getData: () => ExportData;
-  /** The page Export was opened from; sets the default selection. */
-  getScope: () => ExportScope;
-}
+export const branchKey = (branch: ExportBranch) =>
+  branch.kind === "experiment" ? branch.experiment.id : UNLINKED_BRANCH;
 
-/** Item names and error counts, fixed for the life of one open dialog. */
 interface Snapshot {
   data: ExportData;
-  project: Omit<ExportItem, "selected">;
-  experiments: Omit<ExportItem, "selected">[];
-  datasets: Omit<ExportItem, "selected">[];
+  tree: ExportBranch[];
+  project: ExportRecordStatus;
+  records: Map<string, ExportRecordStatus>;
 }
 
-const PROJECT_ITEM = "project";
-const NO_SELECTION: ExportSelection = { project: false, experimentIds: [], datasetIds: [] };
+const EMPTY: ExportSelection = { experimentIds: [], datasetIds: [] };
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 function takeSnapshot(data: ExportData): Snapshot {
   const { projectData, experiments, datasets } = data;
   const hasExperiments = experiments.length > 0;
-  const name = typeof projectData?.name === "string" && projectData.name ? projectData.name : "";
-  return {
-    data,
-    project: {
-      id: PROJECT_ITEM,
-      name: name || "Project",
-      missingFields: projectData?.project_id ? validateProject(projectData).errorCount : 0,
-    },
-    experiments: experiments.map((experiment) => ({
-      id: experiment.id,
+  const records = new Map<string, ExportRecordStatus>();
+  for (const experiment of experiments) {
+    records.set(experiment.id, {
       name: experiment.name,
       missingFields: validateExperiment(experiment.formData).errorCount,
-    })),
-    datasets: datasets.map((dataset) => ({
-      id: dataset.id,
+    });
+  }
+  for (const dataset of datasets) {
+    records.set(dataset.id, {
       name: dataset.name,
       missingFields: validateDataset(dataset.formData, { hasExperiments }).errorCount,
-      context: linkedExperiment(dataset, experiments)?.name ?? "No experiment",
-    })),
+    });
+  }
+  const name = typeof projectData?.name === "string" ? projectData.name.trim() : "";
+  return {
+    data,
+    tree: buildExportTree(experiments, datasets),
+    project: {
+      name: name || UNNAMED_PROJECT,
+      missingFields: validateProject(projectData).errorCount,
+    },
+    records,
   };
 }
 
-/** Export dialog state: per-item selection with defaults from the page it was opened on. */
-export function useDownloadModal({ getData, getScope }: UseDownloadModalProps) {
+/** Export dialog state: a project tree whose defaults follow the page it was opened on. */
+export function useDownloadModal({
+  getData,
+  getScope,
+}: {
+  /** Called when the dialog opens and on download. */
+  getData: () => ExportData;
+  /** The page Export was opened from. */
+  getScope: () => ExportScope;
+}) {
   const [showModal, setShowModal] = useState(false);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [selection, setSelection] = useState<ExportSelection>(NO_SELECTION);
+  const [selection, setSelection] = useState<ExportSelection>(EMPTY);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+  const tree = snapshot?.tree ?? [];
 
   const openModal = useCallback(() => {
     const data = getData();
     const next = takeSnapshot(data);
-    const defaults = defaultExportSelection(getScope(), data.experiments, data.datasets);
+    const scope = getScope();
+    const defaults = defaultExportSelection(scope, data.experiments, data.datasets);
+    // Away from the overview, only the branch holding the page's record starts open.
+    const closed = new Set<string>();
+    if (scope.page !== "all") {
+      for (const branch of next.tree) {
+        const holdsDefault =
+          (branch.kind === "experiment" && defaults.experimentIds.includes(branch.experiment.id)) ||
+          branch.datasets.some((d) => defaults.datasetIds.includes(d.id));
+        if (!holdsDefault) closed.add(branchKey(branch));
+      }
+    }
     setSnapshot(next);
-    setSelection({ ...defaults, project: Boolean(data.projectData?.project_id) });
+    setSelection(defaults);
+    setCollapsed(closed);
     setShowModal(true);
   }, [getData, getScope]);
 
   const closeModal = useCallback(() => setShowModal(false), []);
 
-  const sections = useMemo<ExportSectionState[]>(() => {
-    if (!snapshot) return [];
-    const hasProject = Boolean(snapshot.data.projectData?.project_id);
-    return [
-      {
-        key: "project",
-        label: "Project",
-        items: [{ ...snapshot.project, selected: selection.project }],
-        disabledReason: hasProject ? undefined : "No project data",
-      },
-      {
-        key: "experiment",
-        label: "Experiments",
-        items: snapshot.experiments.map((item) => ({
-          ...item,
-          selected: selection.experimentIds.includes(item.id),
-        })),
-        disabledReason: snapshot.experiments.length ? undefined : "No experiments created",
-      },
-      {
-        key: "dataset",
-        label: "Datasets",
-        items: snapshot.datasets.map((item) => ({
-          ...item,
-          selected: selection.datasetIds.includes(item.id),
-        })),
-        disabledReason: snapshot.datasets.length ? undefined : "No datasets created",
-      },
-    ];
-  }, [snapshot, selection]);
+  const footer = useMemo(() => {
+    const { experimentIds, datasetIds } = exportedIds(tree, selection);
+    if (!experimentIds.length && !datasetIds.length) return "Project metadata only";
+    return `${plural(experimentIds.length, "experiment")}, ${plural(datasetIds.length, "dataset")}`;
+  }, [tree, selection]);
 
-  const warnings = useMemo(() => {
-    if (!snapshot) return [];
-    const { experiments, datasets } = snapshot.data;
-    const notes: string[] = [];
-    const orphaned = orphanedDatasets(selection, experiments, datasets);
-    if (orphaned.length === 1) {
-      notes.push(`${orphaned[0].name} belongs to an experiment that isn't selected.`);
-    } else if (orphaned.length > 1) {
-      notes.push(
-        `${orphaned.length} selected datasets belong to experiments that aren't selected.`,
-      );
-    }
-    const unlinked = unlinkedDatasets(selection, experiments, datasets);
-    if (unlinked.length === 1) {
-      notes.push(`${unlinked[0].name} has no associated experiment.`);
-    } else if (unlinked.length > 1) {
-      notes.push(`${unlinked.length} selected datasets have no associated experiment.`);
-    }
-    return notes;
-  }, [snapshot, selection]);
-
-  const toggleItem = useCallback((section: ExportSectionKey, id: string) => {
-    setSelection((current) => {
-      if (section === "project") return { ...current, project: !current.project };
-      const key = section === "experiment" ? "experimentIds" : "datasetIds";
-      const ids = current[key];
-      return {
-        ...current,
-        [key]: ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
-      };
-    });
-  }, []);
-
-  const toggleSection = useCallback(
-    (section: ExportSectionKey) => {
-      if (!snapshot) return;
-      setSelection((current) => {
-        if (section === "project") return { ...current, project: !current.project };
-        const key = section === "experiment" ? "experimentIds" : "datasetIds";
-        const all = (section === "experiment" ? snapshot.experiments : snapshot.datasets).map(
-          (item) => item.id,
-        );
-        const allSelected = all.every((id) => current[key].includes(id));
-        return { ...current, [key]: allSelected ? [] : all };
-      });
-    },
+  const status = useCallback(
+    (id: string): ExportRecordStatus => snapshot?.records.get(id) ?? { name: "", missingFields: 0 },
     [snapshot],
   );
 
   const handleDownload = useCallback(() => {
     const { projectData, experiments, datasets } = getData();
-    exportMetadata(projectData, experiments, datasets, {
-      selectedSections: [...(selection.project ? ["project"] : []), "experiment", "dataset"],
-      experimentIds: selection.experimentIds,
-      datasetIds: selection.datasetIds,
-    });
+    exportMetadata(projectData, experiments, datasets, exportedIds(tree, selection));
     setShowModal(false);
-  }, [getData, selection]);
+  }, [getData, tree, selection]);
 
   return {
     showModal,
-    sections,
-    warnings,
+    projectName: snapshot?.project.name ?? "",
+    project: snapshot?.project ?? { name: "", missingFields: 0 },
+    tree,
+    selection,
+    collapsed,
+    status,
+    footer,
     openModal,
     closeModal,
-    toggleItem,
-    toggleSection,
+    toggleRoot: () => setSelection((current) => toggleRootIn(tree, current)),
+    toggleBranch: (branch: ExportBranch) =>
+      setSelection((current) => toggleBranchIn(branch, current)),
+    toggleExperimentMetadata: (branch: ExportBranch & { kind: "experiment" }) =>
+      setSelection((current) => toggleMetadataIn(branch, current)),
+    toggleDataset: (id: string) => setSelection((current) => toggleDatasetIn(id, current)),
+    toggleCollapsed: (key: string) =>
+      setCollapsed((current) => {
+        const next = new Set(current);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      }),
     handleDownload,
   };
 }
+
+export type ExportDialogState = ReturnType<typeof useDownloadModal>;

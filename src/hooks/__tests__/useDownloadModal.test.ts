@@ -25,101 +25,83 @@ const dataset = (id: string, name: string, parent?: string): DatasetRecord =>
     ...(parent ? { linking: { linkedExperimentInternalId: parent } } : {}),
   }) as DatasetRecord;
 
-const data = {
+const full = {
   projectData: { project_id: "KELP", name: "Kelp" },
   experiments: [experiment("e1", "Dosing trial A"), experiment("e2", "Control run")],
   datasets: [
     dataset("d1", "CTD casts", "e1"),
     dataset("d2", "Bottle samples", "e1"),
-    dataset("d3", "Mooring pH", "e2"),
+    dataset("d3", "Glider transect", "e2"),
     dataset("d4", "Sediment cores"),
-    dataset("d5", "Glider transect"),
   ],
 };
+type Data = typeof full;
 
-function open(scope: ExportScope) {
+function open(scope: ExportScope, data: Data = full) {
   const view = renderHook(() => useDownloadModal({ getData: () => data, getScope: () => scope }));
   act(() => view.result.current.openModal());
   return view;
 }
 
-const selected = (view: ReturnType<typeof open>, key: "project" | "experiment" | "dataset") =>
-  view.result.current.sections
-    .find((section) => section.key === key)
-    ?.items.filter((item) => item.selected)
-    .map((item) => item.id);
-
 describe("useDownloadModal", () => {
   beforeEach(() => exportMetadata.mockClear());
 
-  it("ticks the page's experiment and its datasets when opened from an experiment", () => {
+  it("opens an experiment page with only its branch expanded", () => {
     const view = open({ page: "experiment", id: "e1" });
-    expect(selected(view, "project")).toEqual(["project"]);
-    expect(selected(view, "experiment")).toEqual(["e1"]);
-    expect(selected(view, "dataset")).toEqual(["d1", "d2"]);
+    expect(view.result.current.selection).toEqual({
+      experimentIds: ["e1"],
+      datasetIds: ["d1", "d2"],
+    });
+    expect([...view.result.current.collapsed].sort()).toEqual(["e2", "unlinked"]);
   });
 
-  it("names each dataset's experiment, or No experiment", () => {
+  it("opens a dataset page with its experiment metadata locked, not ticked", () => {
+    const view = open({ page: "dataset", id: "d3" });
+    expect(view.result.current.selection.experimentIds).toEqual([]);
+    expect(view.result.current.footer).toBe("1 experiment, 1 dataset");
+    expect([...view.result.current.collapsed].sort()).toEqual(["e1", "unlinked"]);
+  });
+
+  it("opens everything expanded from the overview", () => {
     const view = open({ page: "all" });
-    const datasets = view.result.current.sections.find((s) => s.key === "dataset")?.items;
-    expect(datasets?.map((item) => item.context)).toEqual([
-      "Dosing trial A",
-      "Dosing trial A",
-      "Control run",
-      "No experiment",
-      "No experiment",
-    ]);
+    expect(view.result.current.collapsed.size).toBe(0);
+    expect(view.result.current.footer).toBe("2 experiments, 4 datasets");
   });
 
-  it("toggleSection ticks all when some are ticked, and clears when all are", () => {
-    const view = open({ page: "experiment", id: "e1" });
-    act(() => view.result.current.toggleSection("experiment"));
-    expect(selected(view, "experiment")).toEqual(["e1", "e2"]);
-    act(() => view.result.current.toggleSection("experiment"));
-    expect(selected(view, "experiment")).toEqual([]);
+  it("says Project metadata only when nothing else is in", () => {
+    const view = open({ page: "all" });
+    act(() => view.result.current.toggleRoot());
+    expect(view.result.current.footer).toBe("Project metadata only");
   });
 
-  it("warns when a ticked dataset's experiment isn't ticked", () => {
-    const view = open({ page: "experiment", id: "e1" });
-    act(() => view.result.current.toggleItem("dataset", "d2"));
-    act(() => view.result.current.toggleItem("experiment", "e1"));
-    expect(view.result.current.warnings).toEqual([
-      "CTD casts belongs to an experiment that isn't selected.",
-    ]);
-    act(() => view.result.current.toggleItem("dataset", "d2"));
-    expect(view.result.current.warnings).toEqual([
-      "2 selected datasets belong to experiments that aren't selected.",
-    ]);
-  });
-
-  it("warns when a ticked dataset has no experiment", () => {
-    const view = open({ page: "dataset", id: "d4" });
-    expect(view.result.current.warnings).toEqual(["Sediment cores has no associated experiment."]);
-    act(() => view.result.current.toggleItem("dataset", "d5"));
-    expect(view.result.current.warnings).toEqual([
-      "2 selected datasets have no associated experiment.",
-    ]);
-    act(() => view.result.current.toggleSection("dataset"));
-    act(() => view.result.current.toggleSection("dataset"));
-    expect(view.result.current.warnings).toEqual([]);
-  });
-
-  it("exports the ticked ids", () => {
+  it("exports the experiments in the file, ticked or locked", () => {
     const view = open({ page: "dataset", id: "d3" });
     act(() => view.result.current.handleDownload());
-    expect(exportMetadata).toHaveBeenCalledWith(data.projectData, data.experiments, data.datasets, {
-      selectedSections: ["project", "experiment", "dataset"],
+    expect(exportMetadata).toHaveBeenCalledWith(full.projectData, full.experiments, full.datasets, {
       experimentIds: ["e2"],
       datasetIds: ["d3"],
     });
-    act(() => view.result.current.openModal());
-    act(() => view.result.current.toggleItem("project", "project"));
-    act(() => view.result.current.handleDownload());
-    expect(exportMetadata).toHaveBeenLastCalledWith(
-      data.projectData,
-      data.experiments,
-      data.datasets,
-      expect.objectContaining({ selectedSections: ["experiment", "dataset"] }),
-    );
+    expect(view.result.current.showModal).toBe(false);
+  });
+
+  it("handles a project with no experiments or datasets", () => {
+    const view = open({ page: "all" }, { ...full, experiments: [], datasets: [] });
+    expect(view.result.current.tree).toEqual([]);
+    expect(view.result.current.footer).toBe("Project metadata only");
+  });
+
+  it("reports each record's name and missing fields", () => {
+    const view = open({ page: "all" });
+    expect(view.result.current.projectName).toBe("Kelp");
+    expect(view.result.current.status("d1").name).toBe("CTD casts");
+    expect(view.result.current.status("e1").missingFields).toBeGreaterThan(0);
+  });
+
+  it("collapses and expands a branch", () => {
+    const view = open({ page: "all" });
+    act(() => view.result.current.toggleCollapsed("e1"));
+    expect(view.result.current.collapsed.has("e1")).toBe(true);
+    act(() => view.result.current.toggleCollapsed("e1"));
+    expect(view.result.current.collapsed.has("e1")).toBe(false);
   });
 });
