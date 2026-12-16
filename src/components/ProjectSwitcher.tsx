@@ -6,9 +6,11 @@ import {
   IconFolders,
   IconPlus,
 } from "@tabler/icons-react";
-import { hdrOpt } from "@/spike/hdrOpt";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
+import ImportFlow from "@/components/ImportFlow";
+import { useImportFlow } from "@/hooks/useImportFlow";
+import { hdrOpt } from "@/spike/hdrOpt";
 import { createProjectAtom, switchProjectAtom } from "@/state/actions";
 import { activeProjectIdAtom, projectMenuAtom, projectNameAtom } from "@/state/atoms";
 import { useEntityNavigate } from "@/workspace/useEntityNavigate";
@@ -26,6 +28,7 @@ export default function ProjectSwitcher() {
   const navigate = useNavigate();
   const goTo = useEntityNavigate();
   const transition = useProjectTransition();
+  const importFlow = useImportFlow();
 
   // Follows the Project Name as it's typed.
   const activeName = useAtomValue(projectNameAtom);
@@ -100,7 +103,12 @@ export default function ProjectSwitcher() {
             New project
           </Menu.Item>
           {(hdrOpt === "B" || hdrOpt === "C") && (
-            <Menu.Item leftSection={<IconFileImport size={16} />}>Import from file…</Menu.Item>
+            <Menu.Item
+              leftSection={<IconFileImport size={16} />}
+              onClick={importFlow.openFilePicker}
+            >
+              Import from file…
+            </Menu.Item>
           )}
           <Menu.Item
             leftSection={<IconFolders size={16} />}
@@ -110,6 +118,7 @@ export default function ProjectSwitcher() {
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      <ImportFlow flow={importFlow} />
     </Group>
   );
 }

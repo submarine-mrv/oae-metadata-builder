@@ -13,16 +13,17 @@ import { useMediaQuery } from "@mantine/hooks";
 import {
   IconChevronDown,
   IconDotsVertical,
-  IconPlus,
   IconDownload,
   IconFileImport,
   IconHelp,
   IconInfoCircle,
   IconLogout,
+  IconPlus,
   IconUser,
 } from "@tabler/icons-react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { useEffect, useRef } from "react";
 import { authEnabled } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import DownloadModal from "@/components/DownloadModal";
@@ -30,7 +31,10 @@ import ImportFlow from "@/components/ImportFlow";
 import ProjectSwitcher from "@/components/ProjectSwitcher";
 import { useDownloadModal } from "@/hooks/useDownloadModal";
 import { useImportFlow } from "@/hooks/useImportFlow";
-import { toggleJsonPreviewAtom } from "@/state/actions";
+import { EXPORT_REQUEST } from "@/spike/exportRequest";
+import HdrOptSwitcher from "@/spike/HdrOptSwitcher";
+import { hdrOpt } from "@/spike/hdrOpt";
+import { createProjectAtom, toggleJsonPreviewAtom } from "@/state/actions";
 import {
   activeProjectIdAtom,
   projectCountAtom,
@@ -38,13 +42,13 @@ import {
   showJsonPreviewAtom,
 } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
+import type { ExportScope } from "@/utils/exportSelection";
 import { exportScopeFromPath } from "@/utils/exportSelection";
 import type { EntityPage } from "@/workspace/slugs";
-import HdrOptSwitcher from "@/spike/HdrOptSwitcher";
-import { hdrOpt } from "@/spike/hdrOpt";
 import { ProjectSyncIndicator } from "@/workspace/sync";
 import { projectSyncStatusAtom } from "@/workspace/syncState";
 import { useCurrentEntityPage, useEntityNavigate } from "@/workspace/useEntityNavigate";
+import { useProjectTransition } from "@/workspace/useProjectTransition";
 
 const TABS = [
   { value: "overview", label: "Overview" },
@@ -65,11 +69,31 @@ export default function Navigation() {
   const importFlow = useImportFlow();
 
   const pathname = useLocation({ select: (s) => s.pathname });
+  const scopeOverride = useRef<ExportScope | null>(null);
   const exportDialog = useDownloadModal({
     // Read on open and download, so the header doesn't re-render on every edit.
     getData: () => store.get(projectStateAtom),
-    getScope: () => exportScopeFromPath(pathname),
+    getScope: () => scopeOverride.current ?? exportScopeFromPath(pathname),
   });
+  const openExport = useRef(exportDialog.openModal);
+  openExport.current = exportDialog.openModal;
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      scopeOverride.current = (e as CustomEvent<ExportScope>).detail;
+      openExport.current();
+      scopeOverride.current = null;
+    };
+    window.addEventListener(EXPORT_REQUEST, onRequest);
+    return () => window.removeEventListener(EXPORT_REQUEST, onRequest);
+  }, []);
+  const createProject = useSetAtom(createProjectAtom);
+  const transition = useProjectTransition();
+  const handleNewProject = () => {
+    transition(() => {
+      createProject();
+      goTo("metadata");
+    });
+  };
 
   const handleNavigation = (value: string) => {
     if (value === "how-to") navigate({ to: "/how-to" });
@@ -182,7 +206,9 @@ export default function Navigation() {
                       </Button>
                     </Menu.Target>
                     <Menu.Dropdown>
-                      <Menu.Item leftSection={<IconPlus size={16} />}>New project</Menu.Item>
+                      <Menu.Item leftSection={<IconPlus size={16} />} onClick={handleNewProject}>
+                        New project
+                      </Menu.Item>
                       <Menu.Item
                         leftSection={<IconFileImport size={16} />}
                         onClick={importFlow.openFilePicker}

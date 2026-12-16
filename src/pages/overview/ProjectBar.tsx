@@ -1,8 +1,11 @@
 import { Button, Group, Text, Title } from "@mantine/core";
 import { IconDownload, IconFileImport, IconUsers } from "@tabler/icons-react";
-import { hdrOpt } from "@/spike/hdrOpt";
 import dayjs from "dayjs";
 import { useCallback, useState } from "react";
+import ImportFlow from "@/components/ImportFlow";
+import { useImportFlow } from "@/hooks/useImportFlow";
+import { requestExport } from "@/spike/exportRequest";
+import { hdrOpt } from "@/spike/hdrOpt";
 import ProjectPublicationControl from "@/workspace/ProjectPublicationControl";
 import type { ProjectAccess } from "@/workspace/projectCloudSync";
 import type { ProjectPublicationStatus } from "@/workspace/supabasePublicationClient";
@@ -32,6 +35,7 @@ export default function ProjectBar({
     setPublishedAt(status?.published ? status.updatedAt : null);
   }, []);
   const owner = isProjectOwner(access);
+  const importFlow = useImportFlow("merge");
 
   const meta = [projectId || "No project ID set"];
   if (publishedAt) meta.push(`Published ${dayjs(publishedAt).format("D MMM YYYY")}`);
@@ -53,12 +57,20 @@ export default function ProjectBar({
       </div>
       <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
         {(hdrOpt === "B" || hdrOpt === "C") && (
-          <Button variant="default" leftSection={<IconFileImport size={16} />}>
+          <Button
+            variant="default"
+            leftSection={<IconFileImport size={16} />}
+            onClick={importFlow.openFilePicker}
+          >
             Import
           </Button>
         )}
         {hdrOpt === "B" && (
-          <Button variant="default" leftSection={<IconDownload size={16} />}>
+          <Button
+            variant="default"
+            leftSection={<IconDownload size={16} />}
+            onClick={() => requestExport({ page: "all" })}
+          >
             Export
           </Button>
         )}
@@ -72,6 +84,7 @@ export default function ProjectBar({
           onStatusChange={onStatusChange}
         />
       </Group>
+      <ImportFlow flow={importFlow} />
     </Group>
   );
 }

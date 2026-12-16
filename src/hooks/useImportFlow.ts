@@ -16,7 +16,7 @@ export type ImportMode = "new" | "merge";
  * File picker → preview → confirm. Shared by the header and the welcome screen.
  * Render the returned `inputProps` and `previewProps` through `ImportFlow`.
  */
-export function useImportFlow() {
+export function useImportFlow(initialMode: ImportMode = "new") {
   const store = useStore();
   const importSelectedData = useSetAtom(importSelectedDataAtom);
   const importAsNewProject = useSetAtom(importAsNewProjectAtom);
@@ -25,7 +25,7 @@ export function useImportFlow() {
   // Viewers can still import a file as a new project of their own.
   const canEdit = useCanEdit();
   const canMerge = useAtomValue(activeProjectIdAtom) !== null && canEdit;
-  const [mode, setMode] = useState<ImportMode>("new");
+  const [mode, setMode] = useState<ImportMode>(initialMode);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const effectiveMode: ImportMode = canMerge ? mode : "new";
 
