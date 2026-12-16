@@ -8,7 +8,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
+import { IconTrash, IconUsers, IconWorld } from "@tabler/icons-react";
 import type { ProjectSummary } from "@/state/atoms";
 import { formatRelativeTime } from "@/utils/relativeTime";
 import { isProjectOwner, useProjectAccess } from "@/workspace/useProjectAccess";
@@ -31,6 +31,8 @@ export default function ProjectCard({
 }: ProjectCardProps) {
   const access = useProjectAccess(project.id);
   const owner = isProjectOwner(access);
+  const sharedWith = owner ? (access?.memberCount ?? 0) : 0;
+  const sharedLabel = `Shared with ${sharedWith} ${sharedWith === 1 ? "person" : "people"}`;
   return (
     <Card
       withBorder
@@ -55,11 +57,6 @@ export default function ProjectCard({
             </Text>
           </UnstyledButton>
           <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-            {published && (
-              <Badge size="xs" variant="light" color="green.9">
-                Published
-              </Badge>
-            )}
             {project.isActive && (
               <Badge size="xs" variant="light" color="coral">
                 Active
@@ -93,10 +90,35 @@ export default function ProjectCard({
             )}
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">
-          {project.experimentCount} experiment{project.experimentCount === 1 ? "" : "s"} ·{" "}
-          {project.datasetCount} dataset{project.datasetCount === 1 ? "" : "s"}
-        </Text>
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Text size="xs" c="dimmed">
+            {project.experimentCount} experiment{project.experimentCount === 1 ? "" : "s"} ·{" "}
+            {project.datasetCount} dataset{project.datasetCount === 1 ? "" : "s"}
+          </Text>
+          <Group gap={8} wrap="nowrap" c="dimmed" className="relative z-[1]">
+            {published && (
+              <Tooltip label="Published">
+                <span className="inline-flex" role="img" aria-label="Published">
+                  <IconWorld size={14} />
+                </span>
+              </Tooltip>
+            )}
+            {sharedWith > 0 && (
+              <Tooltip label={sharedLabel}>
+                <span
+                  className="inline-flex items-center gap-1"
+                  role="img"
+                  aria-label={sharedLabel}
+                >
+                  <IconUsers size={14} />
+                  <Text component="span" size="xs">
+                    {sharedWith}
+                  </Text>
+                </span>
+              </Tooltip>
+            )}
+          </Group>
+        </Group>
         <Text size="xs" c="dimmed">
           Edited {formatRelativeTime(project.updatedAt)}
         </Text>
