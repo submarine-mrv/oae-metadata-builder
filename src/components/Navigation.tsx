@@ -91,7 +91,7 @@ export default function Navigation() {
     try {
       await client.signOut();
       trackEvent("auth_logout");
-      await navigate({ to: "/overview" });
+      await navigate({ to: "/auth/login", search: { error: undefined, returnTo: undefined } });
     } catch (error) {
       store.set(projectSyncStatusAtom, {
         state: "error",

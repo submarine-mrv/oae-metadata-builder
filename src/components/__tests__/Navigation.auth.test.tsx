@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestStore, StoreWrapper } from "@/state/testing";
@@ -7,10 +7,11 @@ import Navigation from "../Navigation";
 
 const navigate = vi.fn();
 let pathname = "/overview";
+let user: { email: string } | null = null;
 
 vi.mock("@/auth/config", () => ({ authEnabled: true, authProvider: "memory" }));
 vi.mock("@/auth/useAuth", () => ({
-  useAuth: () => ({ client: { signOut: vi.fn() }, user: null, isAuthenticated: false }),
+  useAuth: () => ({ client: { signOut: vi.fn() }, user, isAuthenticated: user !== null }),
 }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
@@ -33,10 +34,11 @@ function renderNav() {
   );
 }
 
-describe("Navigation for signed-out visitors", () => {
+describe("Navigation and accounts", () => {
   beforeEach(() => {
     navigate.mockClear();
     pathname = "/overview";
+    user = null;
   });
 
   it("offers Log in and Sign up in the menu, not as a header button", async () => {
@@ -54,5 +56,18 @@ describe("Navigation for signed-out visitors", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
     expect(items).toEqual(["How-to Guide", "About"]);
+  });
+
+  it("returns to log in after signing out", async () => {
+    user = { email: "someone@example.test" };
+    renderNav();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/auth/login",
+        search: { error: undefined, returnTo: undefined },
+      }),
+    );
   });
 });
