@@ -112,10 +112,8 @@ describe("sharing visibility", () => {
     mocks.user = { id: "member", email: "member@example.test" };
     const { projectId } = renderPage(role);
 
-    fireEvent.click(screen.getByRole("button", { name: "People" }));
-    expect(
-      await screen.findByRole("dialog", { name: "People on this project" }),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Shared" }));
+    expect(await screen.findByRole("dialog", { name: "Shared project" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     expect(mocks.copy).toHaveBeenCalledWith("overview", projectId);
   });
@@ -128,7 +126,7 @@ describe("sharing visibility", () => {
     renderPage(null, cloud);
 
     expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "People" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Shared" })).not.toBeInTheDocument();
   });
 
   it("offers sharing once a new project is saved to the cloud", async () => {

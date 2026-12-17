@@ -1,22 +1,23 @@
 import {
-  ActionIcon,
   Alert,
   Badge,
+  Box,
   Button,
+  Divider,
   Group,
   Loader,
+  Menu,
   Modal,
   Select,
   Stack,
   Text,
   TextInput,
-  Tooltip,
 } from "@mantine/core";
-import { IconLink, IconMailForward, IconX } from "@tabler/icons-react";
-import dayjs from "dayjs";
+import { IconCheck, IconChevronDown, IconLink } from "@tabler/icons-react";
 import { useStore } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/useAuth";
+import { formatRelativeTime } from "@/utils/relativeTime";
 import type { ProjectMember } from "@/workspace/projectCloudSync";
 import { projectSyncActionsAtom } from "@/workspace/syncState";
 import { useCopyLink } from "@/workspace/useCopyLink";
@@ -64,8 +65,10 @@ export default function ShareProjectModal({
   const [members, setMembers] = useState<ProjectMember[] | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"editor" | "viewer">("editor");
-  const [busy, setBusy] = useState(false);
+  // Which action is saving. Only that action's control shows it, so nothing else flickers.
+  const [busy, setBusy] = useState<"add" | "member" | "leave" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -93,41 +96,61 @@ export default function ShareProjectModal({
     );
   }, [reload]);
 
-  /** Runs a change, then reloads the list and checks the project's access again. */
-  const run = async (change: (members: MembersClient) => Promise<unknown>) => {
-    if (!client || busy) return false;
-    setBusy(true);
+  /**
+   * Runs a change, then reloads the list and checks the project's access again.
+   * Returns the change's result, or undefined when it failed.
+   */
+  const run = async <T,>(
+    kind: "add" | "member",
+    change: (members: MembersClient) => Promise<T>,
+  ) => {
+    if (!client || busy) return undefined;
+    setBusy(kind);
     setError(null);
+    setNotice(null);
     try {
-      await change(client);
+      const result = await change(client);
       await reload();
       void store.get(projectSyncActionsAtom)?.refresh();
-      return true;
+      return { result };
     } catch (cause) {
       setError(errorMessage(cause, "Could not update this project."));
-      return false;
+      return undefined;
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const add = async () => {
     const address = email.trim();
     if (!address) return;
-    const added = await run((members) => members.invite(projectId, address, role));
-    if (added) setEmail("");
+    const outcome = await run("add", (members) => members.invite(projectId, address, role));
+    if (!outcome) return;
+    setEmail("");
+    setNotice(
+      outcome.result.status === "invited"
+        ? `Invitation sent to ${address}.`
+        : outcome.result.status === "role_updated"
+          ? `Updated the role for ${address}.`
+          : `${address} now has access.`,
+    );
+  };
+
+  const resend = async (member: ProjectMember) => {
+    const outcome = await run("member", (members) => members.resend(projectId, member.userId));
+    if (outcome) setNotice(`Invitation resent to ${member.email}.`);
   };
 
   // Leaving ends access, so the member list can't be reloaded afterwards.
   const leave = async () => {
     if (!client || !user || busy) return;
-    setBusy(true);
+    setBusy("leave");
     setError(null);
     try {
       await client.remove(projectId, user.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not leave this project.");
-      setBusy(false);
+      setBusy(null);
       return;
     }
     void store.get(projectSyncActionsAtom)?.refresh();
@@ -135,149 +158,192 @@ export default function ShareProjectModal({
     onLeft();
   };
 
+  const roleLabel = (role: string) =>
+    role === "owner" ? "Owner" : role === "editor" ? "Editor" : "Viewer";
+
   return (
-    <Modal opened onClose={onClose} title={isOwner ? "Share project" : "People on this project"}>
+    <Modal opened onClose={onClose} title={isOwner ? "Share project" : "Shared project"}>
       <Stack>
-        <Group justify="space-between" wrap="nowrap">
-          <Text size="sm" c="dimmed">
-            Only people on this project can open its link.
-          </Text>
-          <Button
-            className="shrink-0"
-            variant="light"
-            size="xs"
-            leftSection={<IconLink size={14} />}
-            onClick={() => copyLink("overview", projectId)}
-          >
-            Copy link
-          </Button>
-        </Group>
-        {members === null && !error ? (
-          <Loader size="sm" aria-label="Loading people" />
-        ) : (
-          <Stack gap="xs">
-            {members?.map((member) => (
-              <Group key={member.userId} justify="space-between" wrap="nowrap">
-                <Stack gap={0} className="min-w-0">
-                  <Group gap={6} wrap="nowrap" className="min-w-0">
-                    <Text size="sm" truncate>
-                      {member.email}
-                      {member.userId === user?.id ? " (you)" : ""}
-                    </Text>
-                    {member.status === "pending" && (
-                      <Badge size="xs" variant="light" color="yellow" className="shrink-0">
-                        Pending
-                      </Badge>
-                    )}
-                  </Group>
-                  {member.status === "pending" && member.lastInvitedAt && (
-                    <Text size="xs" c="dimmed">
-                      Invited {dayjs(member.lastInvitedAt).format("D MMM YYYY, HH:mm")}
-                    </Text>
-                  )}
-                </Stack>
-                {member.role === "owner" ? (
-                  <Text size="sm" c="dimmed">
-                    Owner
-                  </Text>
-                ) : isOwner ? (
-                  <Group gap={4} wrap="nowrap">
-                    {member.status === "pending" && (
-                      <Tooltip label="Resend invitation">
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          aria-label={`Resend invitation to ${member.email}`}
-                          disabled={busy}
-                          onClick={() =>
-                            void run((client) => client.resend(projectId, member.userId))
-                          }
-                        >
-                          <IconMailForward size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                    )}
-                    <Select
-                      size="xs"
-                      w={110}
-                      aria-label={`Role for ${member.email}`}
-                      data={ROLE_OPTIONS}
-                      value={member.role}
-                      allowDeselect={false}
-                      disabled={busy}
-                      onChange={(value) => {
-                        if (value === "editor" || value === "viewer") {
-                          void run((client) => client.setRole(projectId, member.userId, value));
-                        }
-                      }}
-                    />
-                    <Tooltip label="Remove">
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={`Remove ${member.email}`}
-                        disabled={busy}
-                        onClick={() =>
-                          void run((client) => client.remove(projectId, member.userId))
-                        }
-                      >
-                        <IconX size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Group>
-                ) : (
-                  <Text size="sm" c="dimmed">
-                    {member.role === "editor" ? "Editor" : "Viewer"}
-                  </Text>
-                )}
-              </Group>
-            ))}
-          </Stack>
-        )}
-
-        {error && <Alert color="red">{error}</Alert>}
-
-        {isOwner ? (
+        {isOwner && (
           <Stack gap={4}>
-            <Group align="flex-end" wrap="nowrap">
+            <Group align="flex-end" wrap="wrap" gap="xs">
               <TextInput
-                style={{ flex: 1 }}
-                label="Add by email"
-                placeholder="name@example.com"
+                // Wraps role and Add onto their own line on narrow screens.
+                style={{ flex: "1 1 10rem" }}
+                aria-label="Add by email"
+                placeholder="Add people by email"
                 value={email}
-                disabled={busy}
+                disabled={busy === "add"}
                 onChange={(event) => setEmail(event.currentTarget.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void add();
                 }}
               />
-              <Select
-                w={110}
-                aria-label="Role"
-                data={ROLE_OPTIONS}
-                value={role}
-                allowDeselect={false}
-                disabled={busy}
-                onChange={(value) => {
-                  if (value === "editor" || value === "viewer") setRole(value);
-                }}
-              />
-              <Button onClick={() => void add()} loading={busy} disabled={!email.trim()}>
-                Add
-              </Button>
+              <Group gap="xs" wrap="nowrap" align="flex-end">
+                <Select
+                  w={110}
+                  aria-label="Role"
+                  data={ROLE_OPTIONS}
+                  value={role}
+                  allowDeselect={false}
+                  disabled={busy === "add"}
+                  onChange={(value) => {
+                    if (value === "editor" || value === "viewer") setRole(value);
+                  }}
+                />
+                <Button
+                  onClick={() => void add()}
+                  loading={busy === "add"}
+                  // A save already in progress would drop this one.
+                  disabled={!email.trim() || (busy !== null && busy !== "add")}
+                >
+                  Add
+                </Button>
+              </Group>
             </Group>
             <Text size="xs" c="dimmed">
               People with an account get access right away. Anyone else gets an email invitation to
               create one.
             </Text>
           </Stack>
-        ) : (
-          <Group justify="flex-end">
-            <Button variant="light" color="red" onClick={() => void leave()} loading={busy}>
+        )}
+        {error && <Alert color="red">{error}</Alert>}
+        {notice && (
+          <Text size="sm" c="green.8" role="status">
+            {notice}
+          </Text>
+        )}
+
+        <Stack gap="xs">
+          <Text size="sm" fw={500}>
+            People with access
+          </Text>
+          {members === null && !error ? (
+            <Loader size="sm" aria-label="Loading people" />
+          ) : (
+            members?.map((member) => (
+              <Group key={member.userId} justify="space-between" wrap="nowrap" mih={30}>
+                <Group gap={6} wrap="nowrap" className="min-w-0">
+                  <Text size="sm" truncate>
+                    {member.email}
+                    {member.userId === user?.id ? " (you)" : ""}
+                  </Text>
+                  {member.status === "pending" && (
+                    <Badge
+                      size="sm"
+                      variant="light"
+                      color="yellow"
+                      className="shrink-0"
+                      title={
+                        member.lastInvitedAt
+                          ? `Invited ${formatRelativeTime(Date.parse(member.lastInvitedAt))}`
+                          : undefined
+                      }
+                    >
+                      Pending
+                    </Badge>
+                  )}
+                </Group>
+                {/* One right-hand column: the role menu, or the role as text. */}
+                <Box className="shrink-0" w={96} ta="right">
+                  {isOwner && member.role !== "owner" ? (
+                    <Menu position="bottom-end" shadow="md" withinPortal>
+                      <Menu.Target>
+                        <Button
+                          variant="subtle"
+                          color="gray"
+                          size="compact-sm"
+                          rightSection={<IconChevronDown size={14} />}
+                          aria-label={`Role for ${member.email}`}
+                        >
+                          {roleLabel(member.role)}
+                        </Button>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        {ROLE_OPTIONS.map((option) => (
+                          <Menu.Item
+                            disabled={busy !== null}
+                            key={option.value}
+                            leftSection={
+                              <IconCheck
+                                size={14}
+                                style={{ opacity: member.role === option.value ? 1 : 0 }}
+                              />
+                            }
+                            onClick={() => {
+                              const value = option.value as "editor" | "viewer";
+                              if (value !== member.role) {
+                                void run("member", (client) =>
+                                  client.setRole(projectId, member.userId, value),
+                                );
+                              }
+                            }}
+                          >
+                            {option.label}
+                          </Menu.Item>
+                        ))}
+                        <Menu.Divider />
+                        {member.status === "pending" && (
+                          <Menu.Item
+                            disabled={busy !== null}
+                            leftSection={<Box w={14} />}
+                            onClick={() => void resend(member)}
+                          >
+                            Resend invitation
+                          </Menu.Item>
+                        )}
+                        <Menu.Item
+                          disabled={busy !== null}
+                          color="red"
+                          leftSection={<Box w={14} />}
+                          onClick={() =>
+                            void run("member", (client) => client.remove(projectId, member.userId))
+                          }
+                        >
+                          Remove access
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                  ) : (
+                    <Text size="sm" c="dimmed" pr={isOwner ? 30 : 0}>
+                      {roleLabel(member.role)}
+                    </Text>
+                  )}
+                </Box>
+              </Group>
+            ))
+          )}
+        </Stack>
+
+        <Divider />
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+            <Button
+              className="shrink-0"
+              variant="default"
+              size="xs"
+              leftSection={<IconLink size={14} />}
+              onClick={() => copyLink("overview", projectId)}
+            >
+              Copy link
+            </Button>
+            <Text size="xs" c="dimmed">
+              Only people on this project can open it.
+            </Text>
+          </Group>
+          {!isOwner && (
+            <Button
+              variant="subtle"
+              color="red"
+              size="xs"
+              className="shrink-0"
+              onClick={() => void leave()}
+              loading={busy === "leave"}
+            >
               Leave project
             </Button>
-          </Group>
-        )}
+          )}
+        </Group>
       </Stack>
     </Modal>
   );

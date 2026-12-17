@@ -50,7 +50,7 @@ Code navigates with `useEntityNavigate` (`src/workspace/useEntityNavigate.ts`), 
 
 The pre-slug paths `/overview`, `/project`, `/experiment` and `/dataset` still work: `ActivePageRedirect` replaces them with the active project's URL, and `/overview` stays the welcome screen while the workspace is empty.
 
-On a cloud project's Overview, **Share** (for owners) or **People** (for other members) opens the sharing dialog. **Copy link** copies the stable project Overview URL (`useCopyLink`). For an experiment or dataset, copy its URL from the address bar. Guest projects live in one browser, so guests don't get sharing controls.
+On a cloud project's Overview, the project bar at the top holds the project name, a line with its ID, publish date and sharing, and the whole-project actions: **Share** (for owners) or **Shared** (for other members) opens the sharing dialog, and owners get the publish button. **Copy link** copies the stable project Overview URL (`useCopyLink`). For an experiment or dataset, copy its URL from the address bar. Guest projects live in one browser, so guests don't get sharing controls.
 
 ## Header and /projects
 
