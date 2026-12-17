@@ -84,7 +84,7 @@ export default function WelcomePage() {
               <Anchor underline="always" inherit component={Link} to="/auth/sign-up">
                 sign up
               </Anchor>{" "}
-              to save them online and share them with your team.
+              to save them to the cloud and share them with your team.
             </Alert>
           ) : (
             <Text size="sm" c="dimmed">
