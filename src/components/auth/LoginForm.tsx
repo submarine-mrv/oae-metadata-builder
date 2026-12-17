@@ -42,8 +42,6 @@ export default function LoginForm() {
     await navigate({ to: safeReturnTo(returnTo) ?? "/overview" });
   }
 
-  const continueTo = safeReturnTo(returnTo) ?? "/overview";
-
   return (
     <AuthShell
       title="Log in"
@@ -59,10 +57,10 @@ export default function LoginForm() {
       aside={
         <Anchor
           ta="center"
-          href={continueTo}
+          href="/overview"
           onClick={(event) => {
             event.preventDefault();
-            void navigate({ to: continueTo });
+            void navigate({ to: "/overview" });
           }}
         >
           Continue without an account →

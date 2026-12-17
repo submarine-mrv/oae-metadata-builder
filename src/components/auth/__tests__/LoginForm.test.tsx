@@ -45,11 +45,4 @@ describe("LoginForm", () => {
     fireEvent.click(screen.getByRole("link", { name: /Continue without an account/ }));
     expect(navigate).toHaveBeenCalledWith({ to: "/overview" });
   });
-
-  it("continues back to the page the visitor came from", () => {
-    search = { returnTo: "/projects/abc/metadata" };
-    renderLogin();
-    fireEvent.click(screen.getByRole("link", { name: /Continue without an account/ }));
-    expect(navigate).toHaveBeenCalledWith({ to: "/projects/abc/metadata" });
-  });
 });
