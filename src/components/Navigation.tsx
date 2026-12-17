@@ -61,6 +61,9 @@ export default function Navigation() {
   const importFlow = useImportFlow();
 
   const pathname = useLocation({ select: (s) => s.pathname });
+  // Auth pages get the brand and help links only; nothing there acts on a project.
+  const onAuthPage = pathname.startsWith("/auth");
+  const showTabs = hasActiveProject && !onAuthPage;
   const exportDialog = useDownloadModal({
     // Read on open and download, so the header doesn't re-render on every edit.
     getData: () => store.get(projectStateAtom),
@@ -88,7 +91,7 @@ export default function Navigation() {
     try {
       await client.signOut();
       trackEvent("auth_logout");
-      await navigate({ to: "/overview" });
+      await navigate({ to: "/auth/login", search: { error: undefined, returnTo: undefined } });
     } catch (error) {
       store.set(projectSyncStatusAtom, {
         state: "error",
@@ -134,11 +137,11 @@ export default function Navigation() {
                 )}
               </Group>
             </Link>
-            {hasProjects && <ProjectSwitcher />}
+            {hasProjects && !onAuthPage && <ProjectSwitcher />}
           </Group>
 
           {/* Navigation tabs, centred */}
-          {!isCompact && hasActiveProject && (
+          {!isCompact && showTabs && (
             <SegmentedControl
               style={{
                 backgroundColor: "var(--brand-sunlight)",
@@ -153,9 +156,9 @@ export default function Navigation() {
 
           {/* Actions - right aligned. Pinned to the last column so an absent tab row can't pull them in. */}
           <Group gap="xs" justify="flex-end" style={{ gridColumn: isCompact ? 2 : 3 }}>
-            <ProjectSyncIndicator />
+            {!onAuthPage && <ProjectSyncIndicator />}
             {/* Import/Export buttons visible on desktop only */}
-            {!isMobile && (
+            {!isMobile && !onAuthPage && (
               <>
                 <Button
                   variant="light"
@@ -185,6 +188,7 @@ export default function Navigation() {
 
               <Menu.Dropdown>
                 {authEnabled &&
+                  !onAuthPage &&
                   (user ? (
                     <>
                       <Menu.Label>{user.email}</Menu.Label>
@@ -218,7 +222,7 @@ export default function Navigation() {
                     </>
                   ))}
                 {/* Import/Export in menu on mobile */}
-                {isMobile && (
+                {isMobile && !onAuthPage && (
                   <>
                     <Menu.Item
                       leftSection={<IconFileImport size={16} />}
@@ -250,7 +254,7 @@ export default function Navigation() {
                   About
                 </Menu.Item>
                 {/* JSON Preview toggle — desktop only (sidebar is hidden on mobile) */}
-                {!isMobile && (
+                {!isMobile && !onAuthPage && (
                   <>
                     <Menu.Divider />
                     <Menu.Item
@@ -275,7 +279,7 @@ export default function Navigation() {
         </Box>
 
         {/* Tabs on their own full-width row when the top row is too narrow */}
-        {isCompact && hasActiveProject && (
+        {isCompact && showTabs && (
           <SegmentedControl
             style={{
               backgroundColor: "var(--brand-sunlight)",

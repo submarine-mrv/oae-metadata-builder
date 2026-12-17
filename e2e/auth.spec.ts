@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("authentication", () => {
+  test("starts signed-out visitors at log in, with a way to continue without an account", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/auth\/login/);
+    await page.getByRole("link", { name: /Continue without an account/ }).click();
+
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.getByRole("button", { name: "Create your first project" })).toBeVisible();
+  });
+
   test("redirects unauthenticated users and preserves the destination", async ({ page }) => {
     await page.goto("/profile");
 

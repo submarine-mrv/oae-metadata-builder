@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { safeReturnTo } from "@/auth/redirects";
 import type { AuthClient, AuthOtpType } from "@/auth/types";
 import { useAuth } from "@/auth/useAuth";
-import HomeBrandLink from "@/components/HomeBrandLink";
+import AppLayout from "@/components/AppLayout";
 
 export const Route = createFileRoute("/auth/callback")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -157,20 +157,21 @@ function CallbackPage() {
   }, [client, navigate, search.returnTo, search.tokenHash, search.type]);
 
   return (
-    <Center py="xl">
-      <Stack align="center" gap="lg">
-        <HomeBrandLink />
-        {error ? (
-          <Alert color="red">This authentication link is invalid or has expired.</Alert>
-        ) : (
-          <div>
-            <Text component="span" mr="sm">
-              Signing you in
-            </Text>
-            <Loader size="sm" />
-          </div>
-        )}
-      </Stack>
-    </Center>
+    <AppLayout>
+      <Center py="xl">
+        <Stack align="center" gap="lg">
+          {error ? (
+            <Alert color="red">This authentication link is invalid or has expired.</Alert>
+          ) : (
+            <div>
+              <Text component="span" mr="sm">
+                Signing you in
+              </Text>
+              <Loader size="sm" />
+            </div>
+          )}
+        </Stack>
+      </Center>
+    </AppLayout>
   );
 }
