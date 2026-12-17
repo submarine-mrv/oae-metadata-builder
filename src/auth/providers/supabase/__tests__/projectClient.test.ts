@@ -504,7 +504,7 @@ describe("owner-bound project Supabase client", () => {
       error: { message: "taken", details: "metadata_builder_entity_uuid_taken" },
     });
     await expect(createProjectCloudClient("owner").save(project, null)).rejects.toThrow(
-      "Duplicate the project",
+      "already linked to another project",
     );
   });
 

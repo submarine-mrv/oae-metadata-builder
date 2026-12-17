@@ -78,23 +78,28 @@ function PublicationControl({
   const [busy, setBusy] = useState(false);
   const mounted = useRef(false);
   const request = useRef(0);
-  /**
-   * Compare the complete exported draft with the published snapshot, version
-   * fields included, so a new schema or builder version alone enables "Publish
-   * Updates".
-   * TODO: Revisit version handling:
-   * https://github.com/submarine-mrv/oae-data-commons/issues/231
-   */
-  const matchesPublication = (record: ProjectRecord) =>
-    status?.published &&
-    equalData(
-      buildMetadataDocument(
-        record.state.projectData,
-        record.state.experiments,
-        record.state.datasets,
-      ),
-      status.document,
+  const matchesPublication = (record: ProjectRecord) => {
+    if (!status?.published) return false;
+    const current = buildMetadataDocument(
+      record.state.projectData,
+      record.state.experiments,
+      record.state.datasets,
     );
+    return equalData(
+      {
+        schema_version: current.schema_version,
+        project: current.project,
+        experiments: current.experiments,
+        datasets: current.datasets,
+      },
+      {
+        schema_version: status.document.schema_version,
+        project: status.document.project,
+        experiments: status.document.experiments,
+        datasets: status.document.datasets,
+      },
+    );
+  };
   const unchanged = project !== null && matchesPublication(project);
   const reviewUnchanged = review !== null && matchesPublication(review);
 

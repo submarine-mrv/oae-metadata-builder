@@ -144,7 +144,9 @@ the union as an if/else on `standard_used`. A missing standard strips as `PHCali
 The codebase used to *validate* the same loose data repeatedly — `Record<string, unknown>` / `any`
 everywhere, and variables stripped on save **and** import **and** validate — never narrowing the
 type. The target is to **parse once at each boundary** into a trusted value, then stop re-checking.
-The variable path now works this way; `cleanFormData` is still called at ~13 sites elsewhere.
+The variable path now works this way; `schemaViews.ts` adds the draft-only `_uuid` to variable
+schemas, and normalization preserves it for cloud merges. Export and publication strip it to match
+the public protocol. `cleanFormData` is still called at ~13 sites elsewhere.
 
 Boundaries are few: **import** (file→state), **RJSF/modal onChange** (form→state),
 **restore** (session→state) inbound; **export** (state→file) outbound.

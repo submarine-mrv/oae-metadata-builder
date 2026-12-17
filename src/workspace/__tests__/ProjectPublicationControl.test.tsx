@@ -102,16 +102,22 @@ async function openReview() {
 }
 
 function publishedStatus(project = publicationProject()) {
+  const {
+    project: projectDocument,
+    experiments,
+    datasets,
+    schema_version,
+  } = buildMetadataDocument(
+    project.state.projectData,
+    project.state.experiments,
+    project.state.datasets,
+  );
   return {
     projectId: "PUBLICATION-TEST",
     published: true,
     updatedAt: "2026-10-28T00:00:00Z",
     versionNo: 1,
-    document: buildMetadataDocument(
-      project.state.projectData,
-      project.state.experiments,
-      project.state.datasets,
-    ),
+    document: { project: projectDocument, experiments, datasets, schema_version },
   };
 }
 

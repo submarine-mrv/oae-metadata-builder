@@ -220,7 +220,7 @@ export function createProjectCloudClient(userId: string): ProjectCloudClient {
       if (result.code === "42501") throw new ProjectAccessError(project.id);
       if (result.details === "metadata_builder_entity_uuid_taken") {
         throw new Error(
-          "An experiment or dataset in this project is already saved in another project. Duplicate the project to save a separate copy.",
+          "An experiment or dataset is already linked to another project and cannot be saved here.",
         );
       }
       throw new Error(`Could not save this cloud project: ${result.message}`);
