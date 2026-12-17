@@ -5,9 +5,9 @@ them with other people.
 Guests and the memory auth provider retain browser persistence. Enable with
 `VITE_AUTH_ENABLED=true` and a Supabase URL/publishable key.
 
-- Drafts are stored one row per entity: `draft_projects`, `draft_experiments`
-  and `draft_datasets`, each with its protocol `form_data` and a `content_hash`.
-  `draft_projects.project_stamp` changes when any row of the project changes.
+- Drafts are stored one row per entity: `mb_projects`, `mb_experiments`
+  and `mb_datasets`, each with its protocol `form_data` and a `content_hash`.
+  `mb_projects.project_stamp` changes when any row of the project changes.
   A dataset's `experiment_uuid` is a foreign key; deleting the experiment
   unlinks the dataset. Whoever first saves a project owns it for good.
   Internal identities are UUIDs (`project_uuid`, `experiment_uuid`,
@@ -69,7 +69,7 @@ Guests and the memory auth provider retain browser persistence. Enable with
   stripped from exports and published documents.
 - Local drafts carry `schemaVersion` (missing means 1). Bump `PROJECT_SCHEMA_VERSION`
   with state migrations. Cloud projects carry the protocol release
-  (`PROTOCOL_SCHEMA_VERSION`) in `draft_projects.schema_version`. A project saved
+  (`PROTOCOL_SCHEMA_VERSION`) in `mb_projects.schema_version`. A project saved
   at an older release is rewritten whole, which upgrades it in one transaction.
   A newer one is never parsed, merged or saved by an older build; reload is
   required for those projects while others can still save. The server enforces
@@ -172,7 +172,7 @@ A change to either version is eligible for **Publish Updates**.
   releases their ID claims when no live snapshot remains. The account deletion
   confirmation warns that published projects and datasets will be removed.
 - **Republish** uses the same reviewed publication action.
-- Publication is bound to the internal entity UUIDs (`published_entities`).
+- Publication is bound to the internal entity UUIDs (`published_namespace_ids`).
   Published project and experiment IDs can't change on republish, including
   legacy IDs. Unpublish first to release the claims before publishing a
   replacement ID. IDs held by another project are rejected.

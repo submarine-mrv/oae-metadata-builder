@@ -182,7 +182,7 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
       const anonymous = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
-      const anonRead = await anonymous.from("draft_projects").select("project_uuid");
+      const anonRead = await anonymous.from("mb_projects").select("project_uuid");
       expect(anonRead.error).not.toBeNull();
       const anonWrite = await anonymous.rpc("save_metadata_builder_project", saveArgs(first));
       expect(anonWrite.error).not.toBeNull();
@@ -309,7 +309,7 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
       ).rejects.toThrow("Reload");
       // Signed-in clients can't read the table directly, so inspect it as the admin.
       const stored = await admin
-        .from("draft_projects")
+        .from("mb_projects")
         .select("form_data, schema_version, project_stamp")
         .eq("project_uuid", first.id)
         .single();
@@ -320,7 +320,7 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
         project_stamp: latest,
       });
       const supported = await admin
-        .from("draft_projects")
+        .from("mb_projects")
         .select("form_data")
         .eq("project_uuid", second.id)
         .single();
