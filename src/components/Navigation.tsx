@@ -61,7 +61,6 @@ export default function Navigation() {
   const importFlow = useImportFlow();
 
   const pathname = useLocation({ select: (s) => s.pathname });
-  const href = useLocation({ select: (s) => s.href });
   // Auth pages get the brand and help links only; nothing there acts on a project.
   const onAuthPage = pathname.startsWith("/auth");
   const showTabs = hasActiveProject && !onAuthPage;
@@ -180,16 +179,6 @@ export default function Navigation() {
               </>
             )}
 
-            {authEnabled && !user && !onAuthPage && (
-              <Button
-                onClick={() =>
-                  navigate({ to: "/auth/login", search: { error: undefined, returnTo: href } })
-                }
-              >
-                Log in
-              </Button>
-            )}
-
             <Menu shadow="md" width={200}>
               <Menu.Target>
                 <ActionIcon variant="subtle" size="lg" aria-label="Menu">
@@ -216,6 +205,16 @@ export default function Navigation() {
                     </>
                   ) : (
                     <>
+                      <Menu.Item
+                        onClick={() =>
+                          navigate({
+                            to: "/auth/login",
+                            search: { error: undefined, returnTo: undefined },
+                          })
+                        }
+                      >
+                        Log in
+                      </Menu.Item>
                       <Menu.Item onClick={() => navigate({ to: "/auth/sign-up" })}>
                         Sign up
                       </Menu.Item>

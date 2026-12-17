@@ -39,20 +39,17 @@ describe("Navigation for signed-out visitors", () => {
     pathname = "/overview";
   });
 
-  it("shows a Log in button that returns to the current page", () => {
-    pathname = "/projects/abc/metadata";
+  it("offers Log in and Sign up in the menu, not as a header button", async () => {
     renderNav();
-    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(navigate).toHaveBeenCalledWith({
-      to: "/auth/login",
-      search: { error: undefined, returnTo: "/projects/abc/metadata" },
-    });
+    expect(screen.queryByRole("button", { name: "Log in" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    expect(items).toEqual(expect.arrayContaining(["Log in", "Sign up"]));
   });
 
   it("shows only the brand and a help menu on auth pages", async () => {
     pathname = "/auth/login";
     renderNav();
-    expect(screen.queryByRole("button", { name: "Log in" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
