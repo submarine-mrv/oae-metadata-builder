@@ -88,12 +88,14 @@ function PublicationControl({
     return equalData(
       {
         schema_version: current.schema_version,
+        protocol_version: current.protocol_version,
         project: current.project,
         experiments: current.experiments,
         datasets: current.datasets,
       },
       {
         schema_version: status.document.schema_version,
+        protocol_version: status.document.protocol_version,
         project: status.document.project,
         experiments: status.document.experiments,
         datasets: status.document.datasets,

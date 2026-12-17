@@ -107,6 +107,7 @@ function publishedStatus(project = publicationProject()) {
     experiments,
     datasets,
     schema_version,
+    protocol_version,
   } = buildMetadataDocument(
     project.state.projectData,
     project.state.experiments,
@@ -117,7 +118,7 @@ function publishedStatus(project = publicationProject()) {
     published: true,
     updatedAt: "2026-10-28T00:00:00Z",
     versionNo: 1,
-    document: { project: projectDocument, experiments, datasets, schema_version },
+    document: { project: projectDocument, experiments, datasets, schema_version, protocol_version },
   };
 }
 
@@ -426,6 +427,17 @@ describe("explicit project publication", () => {
     mocks.status.mockResolvedValue(status);
     const { onStatusChange } = setup();
     await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(status));
+  });
+
+  it("offers a publication update when only the protocol version changed", async () => {
+    const status = publishedStatus();
+    mocks.status.mockResolvedValue({
+      ...status,
+      document: { ...status.document, protocol_version: "0.9.0" },
+    });
+    setup();
+
+    expect(await screen.findByRole("button", { name: "Publish updates" })).toBeEnabled();
   });
 
   it("describes an update as replacing the published version", async () => {

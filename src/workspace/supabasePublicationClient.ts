@@ -1,4 +1,5 @@
 import { createAccountClient } from "@/auth/providers/supabase/projectClient";
+import { getProtocolVersion } from "@/utils/schemaViews";
 
 export interface ProjectPublicationStatus {
   projectId: string;
@@ -158,6 +159,7 @@ export function createPublicationClient(ownerId: string) {
       const { data, error } = await client.rpc("publish_oae_project", {
         p_project_uuid: projectUuid,
         p_expected_project_hash: expectedHash,
+        p_protocol_version: getProtocolVersion(),
       });
       if (error) {
         if (error.details === "metadata_builder_project_changed") {

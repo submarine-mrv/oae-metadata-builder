@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getProtocolVersion } from "@/utils/schemaViews";
 import { createPublicationClient, PublicationChangedError } from "../supabasePublicationClient";
 
 const mocks = vi.hoisted(() => ({
@@ -157,6 +158,7 @@ describe("owner-bound publication client", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("publish_oae_project", {
       p_project_uuid: "draft-id",
       p_expected_project_hash: "hash",
+      p_protocol_version: getProtocolVersion(),
     });
     expect(result).toEqual({
       projectId: "PUBLICATION-TEST",

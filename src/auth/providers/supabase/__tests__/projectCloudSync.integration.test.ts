@@ -2,6 +2,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { createStore } from "jotai";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { workspaceAtom } from "@/state/atoms";
+import { getProtocolVersion } from "@/utils/schemaViews";
 import { withoutVariableUuids } from "@/utils/variableUuid";
 import { publicationProject } from "@/workspace/__tests__/publicationFixtures";
 import {
@@ -468,6 +469,7 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
             api.rpc("publish_oae_project", {
               p_project_uuid: draft.id,
               p_expected_project_hash: hash,
+              p_protocol_version: getProtocolVersion(),
             });
           return { api, draft, publish };
         }),

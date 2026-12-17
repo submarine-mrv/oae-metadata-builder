@@ -156,7 +156,9 @@ confirmation explains that names, emails, identifiers and access links become
 publicly downloadable. All project, experiment and dataset metadata must pass
 validation; the review dialog lists errors and links to the affected pages.
 Publishing first saves the private draft, then asks the server to publish the
-saved rows at the acknowledged project hash.
+saved rows at the acknowledged project hash. The snapshot includes the
+Builder's declared `protocol_version` and the saved draft's `schema_version`.
+A change to either version is eligible for **Publish Updates**.
 
 - **Publish / Update publication** adds an immutable snapshot
   (`published_snapshots`, next `version_no`) and makes it live. Removed
