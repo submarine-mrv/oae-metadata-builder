@@ -13,7 +13,7 @@ export function useIdAvailability(
   value: unknown,
   focused: boolean,
   valid: boolean,
-): { message: string | null; retry(): void } {
+): { message: string | null } {
   const { user } = useAuth();
   const project = useAtomValue(activeProjectAtom);
   const experimentId = useAtomValue(activeExperimentIdAtom);
@@ -32,8 +32,7 @@ export function useIdAvailability(
           )
         ? `${kind === "experiment" ? "Another experiment" : "An experiment"} in this project has this ID. ${UNIQUE_ID}`
         : null;
-  const [revision, setRevision] = useState(0);
-  const key = JSON.stringify([userId, sourceId, kind, experimentId, candidate, revision]);
+  const key = JSON.stringify([userId, sourceId, kind, experimentId, candidate]);
   const [result, setResult] = useState<{ key: string; message: string | null } | null>(null);
 
   useEffect(() => {
@@ -77,6 +76,5 @@ export function useIdAvailability(
       !focused && valid && candidate
         ? (localConflict ?? (result?.key === key ? result.message : null))
         : null,
-    retry: () => setRevision((previous) => previous + 1),
   };
 }
