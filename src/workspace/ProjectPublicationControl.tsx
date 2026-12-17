@@ -9,7 +9,7 @@ import { buildMetadataDocument } from "@/utils/exportImport";
 import { equalData } from "./merge";
 import PublishSplitButton, { type PublishButtonState } from "./PublishSplitButton";
 import { publicationBlockers } from "./publicationBlockers";
-import { buildProjectPublicationPayload } from "./publicationPayload";
+import { validateProjectForPublication } from "./publicationValidation";
 import type {
   createPublicationClient,
   ProjectPublicationStatus,
@@ -167,7 +167,7 @@ function PublicationControl({
   let validationError: string | null = null;
   if (review && mode === "publish") {
     try {
-      buildProjectPublicationPayload(review);
+      validateProjectForPublication(review);
     } catch (error) {
       validationError = error instanceof Error ? error.message : "Project validation failed.";
     }
