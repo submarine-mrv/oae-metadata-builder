@@ -166,6 +166,9 @@ saved rows at the acknowledged project hash.
   snapshots. Existing downloads and already-open browser pages cannot be
   recalled. Unpublishing does not depend on private draft saves, so a draft
   conflict cannot prevent hiding public data.
+- **Account deletion** deletes snapshots published by that account and
+  releases their ID claims when no live snapshot remains. The account deletion
+  confirmation warns that published projects and datasets will be removed.
 - **Republish** uses the same reviewed publication action.
 - Publication is bound to the internal entity UUIDs (`published_entities`).
   A published project or experiment ID can't change on republish; the one
