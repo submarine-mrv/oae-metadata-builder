@@ -42,10 +42,12 @@ export default function LoginForm() {
     await navigate({ to: safeReturnTo(returnTo) ?? "/overview" });
   }
 
+  const continueTo = safeReturnTo(returnTo) ?? "/overview";
+
   return (
     <AuthShell
       title="Log in"
-      subtitle="Access your metadata workspace."
+      subtitle="Create protocol-compliant metadata for OAE projects, experiments and datasets."
       footer={
         <>
           New here?{" "}
@@ -53,6 +55,22 @@ export default function LoginForm() {
             Create an account
           </Anchor>
         </>
+      }
+      aside={
+        <Stack gap={4} align="center">
+          <Anchor
+            href={continueTo}
+            onClick={(event) => {
+              event.preventDefault();
+              void navigate({ to: continueTo });
+            }}
+          >
+            Continue without an account →
+          </Anchor>
+          <Text size="sm" c="dimmed" ta="center">
+            Your projects stay in this browser. Log in later to move them into an account.
+          </Text>
+        </Stack>
       }
     >
       <form onSubmit={submit}>

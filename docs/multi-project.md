@@ -22,6 +22,8 @@ A project opens with its first experiment and first dataset selected. The projec
 
 Zero projects is a legal state: first run, and after the last project is deleted. `activeProjectId` is also `null` while viewing All projects, without deleting any project.
 
+`/` sends a signed-out visitor to `/auth/login` when auth is on, on every visit; signed in, or with auth off, it goes to `/overview`. The login page links "Continue without an account" to `returnTo` or `/overview`, where the visitor works as a guest in localStorage. Auth pages show the app header with only the brand and a menu of How-to Guide and About; elsewhere a signed-out visitor gets a Log in button that returns to the current page.
+
 With an empty workspace, `/overview` renders `WelcomePage` (`src/pages/welcome/`). `RequireProject` (`src/workspace/RequireProject.tsx`) wraps `/project`, `/experiment` and `/dataset`, redirecting to `/projects` when projects exist but none is selected, or `/overview` when empty. `/projects` needs no selection but also redirects to `/overview` when empty.
 
 Creating a project, from anywhere, lands on its metadata form, `/projects/<project>/metadata`.
