@@ -54,7 +54,7 @@ const saveArgs = (record: ProjectRecord, schemaVersion = PROTOCOL_SCHEMA_VERSION
   return {
     p_project_uuid: record.id,
     p_schema_version: schemaVersion,
-    p_expected_project_hash: null,
+    p_expected_project_stamp: null,
     p_project: changes.project,
     p_experiments: changes.experiments,
     p_datasets: changes.datasets,
@@ -286,7 +286,7 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
       const current = (await client.hashes()).get(first.id)?.hash;
       const upgraded = await newer.rpc("save_metadata_builder_project", {
         ...saveArgs({ ...first, state: { ...first.state, projectData: future } }, "99.0.0"),
-        p_expected_project_hash: current,
+        p_expected_project_stamp: current,
       });
       expect(upgraded.error).toBeNull();
       expect(upgraded.data?.[0]?.result_status).toBe("saved");
@@ -310,14 +310,14 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
       // Signed-in clients can't read the table directly, so inspect it as the admin.
       const stored = await admin
         .from("draft_projects")
-        .select("form_data, schema_version, project_hash")
+        .select("form_data, schema_version, project_stamp")
         .eq("project_uuid", first.id)
         .single();
       expect(stored.error).toBeNull();
       expect(stored.data).toEqual({
         form_data: future,
         schema_version: "99.0.0",
-        project_hash: latest,
+        project_stamp: latest,
       });
       const supported = await admin
         .from("draft_projects")
@@ -464,11 +464,11 @@ describe.runIf(process.env.LOCAL_SUPABASE_INTEGRATION === "true")(
             draft.state.experiments[0].formData.experiment_id;
           const saved = await api.rpc("save_metadata_builder_project", saveArgs(draft));
           expect(saved.error).toBeNull();
-          const hash = saved.data?.[0]?.result_project_hash;
+          const hash = saved.data?.[0]?.result_project_stamp;
           const publish = () =>
             api.rpc("publish_oae_project", {
               p_project_uuid: draft.id,
-              p_expected_project_hash: hash,
+              p_expected_project_stamp: hash,
               p_protocol_version: getProtocolVersion(),
             });
           return { api, draft, publish };

@@ -46,14 +46,14 @@ function parseResult(
   if (
     !isRecord(row) ||
     !STATUSES.has(row.result_status as string) ||
-    (row.result_project_hash !== null &&
-      (typeof row.result_project_hash !== "string" || row.result_project_hash === "")) ||
+    (row.result_project_stamp !== null &&
+      (typeof row.result_project_stamp !== "string" || row.result_project_stamp === "")) ||
     (row.result_hashes !== null && !isHashes(row.result_hashes))
   ) {
     throw new Error("Supabase returned an invalid project save response.");
   }
   const status = row.result_status as string;
-  const hash = row.result_project_hash as string | null;
+  const hash = row.result_project_stamp as string | null;
   if (status === "missing" || status === "deleted") {
     return { saved: status === "deleted", project: null, hash: null };
   }
@@ -128,8 +128,8 @@ async function listProjects(
   return ((data ?? []) as Record<string, unknown>[]).map((row) => {
     if (
       typeof row.project_uuid !== "string" ||
-      typeof row.project_hash !== "string" ||
-      row.project_hash.length === 0 ||
+      typeof row.project_stamp !== "string" ||
+      row.project_stamp.length === 0 ||
       typeof row.schema_version !== "string" ||
       !ROLES.includes(row.role as ProjectRole) ||
       typeof row.owner_email !== "string" ||
@@ -146,7 +146,7 @@ async function listProjects(
     };
     return {
       id: row.project_uuid,
-      hash: row.project_hash,
+      hash: row.project_stamp,
       schemaVersion: row.schema_version,
       state: row.state,
       access,
@@ -193,7 +193,7 @@ export function createProjectCloudClient(userId: string): ProjectCloudClient {
         const { data, error } = await client.rpc("save_metadata_builder_project", {
           p_project_uuid: project.id,
           p_schema_version: PROTOCOL_SCHEMA_VERSION,
-          p_expected_project_hash: base?.hash ?? null,
+          p_expected_project_stamp: base?.hash ?? null,
           p_project: changes.project,
           p_experiments: changes.experiments,
           p_datasets: changes.datasets,
@@ -228,7 +228,7 @@ export function createProjectCloudClient(userId: string): ProjectCloudClient {
     async remove(projectId, expectedHash) {
       const { data, error } = await client.rpc("delete_metadata_builder_project", {
         p_project_uuid: projectId,
-        p_expected_project_hash: expectedHash,
+        p_expected_project_stamp: expectedHash,
       });
       if (error) {
         if (error.details === "metadata_builder_project_published") {

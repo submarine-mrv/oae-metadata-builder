@@ -7,7 +7,7 @@ Guests and the memory auth provider retain browser persistence. Enable with
 
 - Drafts are stored one row per entity: `draft_projects`, `draft_experiments`
   and `draft_datasets`, each with its protocol `form_data` and a `content_hash`.
-  `draft_projects.project_hash` changes when any row of the project changes.
+  `draft_projects.project_stamp` changes when any row of the project changes.
   A dataset's `experiment_uuid` is a foreign key; deleting the experiment
   unlinks the dataset. Whoever first saves a project owns it for good.
   Internal identities are UUIDs (`project_uuid`, `experiment_uuid`,
@@ -51,7 +51,7 @@ Guests and the memory auth provider retain browser persistence. Enable with
   hash it was based on (`projectCloudSync/rows.ts`). If other rows changed
   elsewhere, the save still applies and returns `merged` with the current
   project; only a row changed on both sides returns `conflict`. Deletes use the
-  acknowledged project hash.
+  acknowledged project stamp.
 - Draft saves accept duplicate project and experiment metadata IDs unchanged.
   `check_metadata_builder_id_availability` checks catalog availability when an
   ID field loads or loses focus, not on every keystroke. A conflict shows as a red
@@ -156,7 +156,7 @@ confirmation explains that names, emails, identifiers and access links become
 publicly downloadable. All project, experiment and dataset metadata must pass
 validation; the review dialog lists errors and links to the affected pages.
 Publishing first saves the private draft, then asks the server to publish the
-saved rows at the acknowledged project hash. The snapshot includes the
+saved rows at the acknowledged project stamp. The snapshot includes the
 Builder's declared `protocol_version` and the saved draft's `schema_version`.
 A change to either version is eligible for **Publish Updates**.
 

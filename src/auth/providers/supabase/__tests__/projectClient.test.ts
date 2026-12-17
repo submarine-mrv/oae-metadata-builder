@@ -138,7 +138,7 @@ function cloudState(record: ProjectRecord) {
 
 const listRow = (overrides: Record<string, unknown> = {}) => ({
   project_uuid: PROJECT,
-  project_hash: "hash",
+  project_stamp: "hash",
   schema_version: V,
   state: cloudState(project),
   ...overrides,
@@ -148,7 +148,7 @@ const saved = (status = "saved", state: unknown = null) => ({
   data: [
     {
       result_status: status,
-      result_project_hash: "next",
+      result_project_stamp: "next",
       result_hashes: hashes,
       result_state: state,
     },
@@ -199,7 +199,7 @@ describe("owner-bound project Supabase client", () => {
   });
 
   it("requests only the selected cloud project before loading its state", async () => {
-    mocks.rows.push(listRow({ project_uuid: "other", project_hash: "other-hash" }));
+    mocks.rows.push(listRow({ project_uuid: "other", project_stamp: "other-hash" }));
     const client = createProjectCloudClient("owner");
 
     await expect(client.load(project.id)).resolves.toMatchObject([
@@ -314,7 +314,7 @@ describe("owner-bound project Supabase client", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("save_metadata_builder_project", {
       p_project_uuid: PROJECT,
       p_schema_version: V,
-      p_expected_project_hash: null,
+      p_expected_project_stamp: null,
       p_project: {
         form_data: project.state.projectData,
         created_at: 100,
@@ -370,7 +370,7 @@ describe("owner-bound project Supabase client", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("save_metadata_builder_project", {
       p_project_uuid: PROJECT,
       p_schema_version: V,
-      p_expected_project_hash: "hash",
+      p_expected_project_stamp: "hash",
       p_project: null,
       p_experiments: [
         {
@@ -403,7 +403,7 @@ describe("owner-bound project Supabase client", () => {
     const edited = { ...project, updatedAt: 200 };
     await createProjectCloudClient("owner").save(edited, { ...base, schemaVersion: "0.0.1" });
     expect(mocks.rpc.mock.calls[0][1]).toMatchObject({
-      p_expected_project_hash: "hash",
+      p_expected_project_stamp: "hash",
       p_replace: true,
     });
   });
@@ -468,7 +468,7 @@ describe("owner-bound project Supabase client", () => {
     mocks.rows.push(
       listRow({
         project_uuid: "future",
-        project_hash: "future-hash",
+        project_stamp: "future-hash",
         schema_version: "99.0.0",
         state: { futureField: true },
       }),
@@ -513,7 +513,7 @@ describe("owner-bound project Supabase client", () => {
       data: [
         {
           result_status: "deleted",
-          result_project_hash: null,
+          result_project_stamp: null,
           result_hashes: null,
           result_state: null,
         },
@@ -524,7 +524,7 @@ describe("owner-bound project Supabase client", () => {
     expect(result).toEqual({ saved: true, project: null, hash: null });
     expect(mocks.rpc).toHaveBeenCalledWith("delete_metadata_builder_project", {
       p_project_uuid: PROJECT,
-      p_expected_project_hash: "previous",
+      p_expected_project_stamp: "previous",
     });
   });
 
@@ -574,7 +574,7 @@ describe("owner-bound project Supabase client", () => {
       data: [
         {
           result_status: "saved",
-          result_project_hash: null,
+          result_project_stamp: null,
           result_hashes: null,
           result_state: null,
         },
@@ -583,7 +583,7 @@ describe("owner-bound project Supabase client", () => {
     });
     await expect(client.save(project, null)).rejects.toThrow("invalid");
     mocks.rpc.mockResolvedValue({
-      data: [{ result_status: "bogus", result_project_hash: "x", result_hashes: {} }],
+      data: [{ result_status: "bogus", result_project_stamp: "x", result_hashes: {} }],
       error: null,
     });
     await expect(client.save(project, null)).rejects.toThrow("invalid");

@@ -157,7 +157,7 @@ describe("owner-bound publication client", () => {
     const result = await createPublicationClient("owner").publish("draft-id", "hash");
     expect(mocks.rpc).toHaveBeenCalledWith("publish_oae_project", {
       p_project_uuid: "draft-id",
-      p_expected_project_hash: "hash",
+      p_expected_project_stamp: "hash",
       p_protocol_version: getProtocolVersion(),
     });
     expect(result).toEqual({

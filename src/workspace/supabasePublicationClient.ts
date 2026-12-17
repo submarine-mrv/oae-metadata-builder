@@ -152,13 +152,13 @@ export function createPublicationClient(ownerId: string) {
     },
     status,
     /**
-     * Publishes the saved draft. `expectedHash` is the project hash this tab last saved; the
+     * Publishes the saved draft. `expectedStamp` is the project stamp this tab last saved; the
      * server refuses if the draft has changed since, so what is published is what was reviewed.
      */
-    async publish(projectUuid: string, expectedHash: string): Promise<ProjectPublicationStatus> {
+    async publish(projectUuid: string, expectedStamp: string): Promise<ProjectPublicationStatus> {
       const { data, error } = await client.rpc("publish_oae_project", {
         p_project_uuid: projectUuid,
-        p_expected_project_hash: expectedHash,
+        p_expected_project_stamp: expectedStamp,
         p_protocol_version: getProtocolVersion(),
       });
       if (error) {
