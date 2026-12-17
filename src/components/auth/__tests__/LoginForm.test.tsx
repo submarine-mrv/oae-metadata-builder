@@ -42,7 +42,6 @@ describe("LoginForm", () => {
 
   it("lets a visitor continue without an account to the overview", () => {
     renderLogin();
-    expect(screen.getByText(/Your projects stay in this browser/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /Continue without an account/ }));
     expect(navigate).toHaveBeenCalledWith({ to: "/overview" });
   });

@@ -57,20 +57,16 @@ export default function LoginForm() {
         </>
       }
       aside={
-        <Stack gap={4} align="center">
-          <Anchor
-            href={continueTo}
-            onClick={(event) => {
-              event.preventDefault();
-              void navigate({ to: continueTo });
-            }}
-          >
-            Continue without an account →
-          </Anchor>
-          <Text size="sm" c="dimmed" ta="center">
-            Your projects stay in this browser. Log in later to move them into an account.
-          </Text>
-        </Stack>
+        <Anchor
+          ta="center"
+          href={continueTo}
+          onClick={(event) => {
+            event.preventDefault();
+            void navigate({ to: continueTo });
+          }}
+        >
+          Continue without an account →
+        </Anchor>
       }
     >
       <form onSubmit={submit}>

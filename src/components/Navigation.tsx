@@ -182,7 +182,6 @@ export default function Navigation() {
 
             {authEnabled && !user && !onAuthPage && (
               <Button
-                color="coral"
                 onClick={() =>
                   navigate({ to: "/auth/login", search: { error: undefined, returnTo: href } })
                 }
