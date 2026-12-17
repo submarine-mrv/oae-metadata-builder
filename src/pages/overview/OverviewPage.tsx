@@ -45,6 +45,7 @@ import {
   projectNameAtom,
   projectSummariesAtom,
 } from "@/state/atoms";
+import { linkedExperiment } from "@/utils/exportSelection";
 import { formStatus } from "@/utils/formStatus";
 import { validateDataset, validateExperiment, validateProject } from "@/utils/validation";
 import { useEntityNavigate } from "@/workspace/useEntityNavigate";
@@ -159,19 +160,8 @@ export default function OverviewPage() {
     duplicateDataset(id);
   };
 
-  // Helper to find linked experiment for a dataset
-  const getLinkedExperiment = (dataset: (typeof datasets)[number]) => {
-    // First check linking metadata
-    if (dataset.linking?.linkedExperimentInternalId) {
-      return experiments.find((e) => e.id === dataset.linking?.linkedExperimentInternalId);
-    }
-    // Fallback: match by experiment_id string
-    const expId = dataset.formData.experiment_id;
-    if (expId) {
-      return experiments.find((e) => e.formData.experiment_id === expId);
-    }
-    return null;
-  };
+  const getLinkedExperiment = (dataset: (typeof datasets)[number]) =>
+    linkedExperiment(dataset, experiments);
 
   const getCompletionColor = (percentage: number) => {
     if (percentage === 0) return "gray";

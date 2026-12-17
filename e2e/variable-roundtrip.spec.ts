@@ -237,9 +237,9 @@ test.describe("Variable Round-Trip", () => {
     // Export via nav bar Export button, then handle export modal
     await page.getByRole("button", { name: /Export/i }).click();
     await page.waitForTimeout(500);
-    // Export modal appears — click "Download Anyway" (has validation errors)
+    // Export dialog opens on this dataset; download it
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Download Anyway/i }).click();
+    await page.getByRole("button", { name: "Download JSON" }).click();
     const download: Download = await downloadPromise;
 
     // Read the downloaded file
