@@ -77,11 +77,11 @@ export default function WelcomePage() {
           {authEnabled && !cloud ? (
             <Alert color="abyssal" variant="light">
               Without an account, your projects are saved in this browser only.{" "}
-              <Anchor component={Link} to="/auth/login">
+              <Anchor underline="always" inherit component={Link} to="/auth/login">
                 Log in
               </Anchor>{" "}
               or{" "}
-              <Anchor component={Link} to="/auth/sign-up">
+              <Anchor underline="always" inherit component={Link} to="/auth/sign-up">
                 create an account
               </Anchor>{" "}
               to keep them in your account and share them with your team.
