@@ -45,4 +45,11 @@ describe("LoginForm", () => {
     fireEvent.click(screen.getByRole("link", { name: /Continue without an account/ }));
     expect(navigate).toHaveBeenCalledWith({ to: "/overview" });
   });
+
+  it("continues to the overview even when login was opened for another page", () => {
+    search = { returnTo: "/profile" };
+    renderLogin();
+    fireEvent.click(screen.getByRole("link", { name: /Continue without an account/ }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/overview" });
+  });
 });
