@@ -171,9 +171,9 @@ saved rows at the acknowledged project hash.
   confirmation warns that published projects and datasets will be removed.
 - **Republish** uses the same reviewed publication action.
 - Publication is bound to the internal entity UUIDs (`published_entities`).
-  A published project or experiment ID can't change on republish; the one
-  exception is a legacy ID that fails the 0.8.0 pattern. IDs held by another
-  project are rejected.
+  Published project and experiment IDs can't change on republish, including
+  legacy IDs. Unpublish first to release the claims before publishing a
+  replacement ID. IDs held by another project are rejected.
 - Draft edits remain private until the next explicit publication. Unpublish
   before deleting a published draft; deletion is blocked while it is public.
   The delete buttons on Overview and Projects are disabled for published
