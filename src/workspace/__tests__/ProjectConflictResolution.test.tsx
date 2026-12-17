@@ -76,12 +76,17 @@ const openConflict = (label: string) => {
 };
 const choice = (name: string) =>
   screen.getByRole("radiogroup", { name: `Version to keep for ${name}` });
-const choose = (name: string, option: "Keep Local version" | "Use Cloud version") =>
+const choose = (name: string, option: "Keep your version" | "Use their version") =>
   fireEvent.click(within(choice(name)).getByRole("radio", { name: option }));
 const apply = () => screen.getByRole("button", { name: "Apply choices" });
 const footer = () => within(screen.getByRole("group", { name: "Conflict actions" }));
 
 describe("project conflict resolution", () => {
+  it("names the project the conflict is in", async () => {
+    setup([nameConflict]);
+    expect(await screen.findByText(/in "Unnamed Project"/)).toBeInTheDocument();
+  });
+
   it("shows each clash and saves an independent choice for each", async () => {
     const { actions, onClose } = setup();
     await screen.findAllByText("0 of 2 chosen");
@@ -91,11 +96,11 @@ describe("project conflict resolution", () => {
 
     const nav = within(screen.getByRole("navigation", { name: "Conflicting fields" }));
     expect(nav.getByRole("button", { name: "Project Name No choice yet" })).toBeVisible();
-    choose("Project: Project Name", "Keep Local version");
+    choose("Project: Project Name", "Keep your version");
     expect(nav.getByRole("button", { name: "Project Name Choice made" })).toBeVisible();
     expect(apply()).toBeDisabled();
     openConflict("Variables");
-    choose('Dataset "Samples": Variables', "Use Cloud version");
+    choose('Dataset "Samples": Variables', "Use their version");
     expect(screen.getAllByText("2 of 2 chosen")[0]).toBeVisible();
     fireEvent.click(apply());
 
@@ -115,8 +120,8 @@ describe("project conflict resolution", () => {
     expect(screen.queryByRole("radio", { name: "JSON diff" })).toBeNull();
     openConflict("Variables");
     const variables = within(card('Dataset "Samples": Variables'));
-    const local = variables.getByLabelText("Local version");
-    const cloud = variables.getByLabelText("Cloud version");
+    const local = variables.getByLabelText("Your version");
+    const cloud = variables.getByLabelText("Their version");
     expect(JSON.parse(local.textContent ?? "")).toEqual([{ name: "pH", units: "mol/kg", same: 1 }]);
     expect(JSON.parse(cloud.textContent ?? "")).toEqual([
       { name: "pH", units: "mmol/kg", same: 1 },
@@ -129,9 +134,9 @@ describe("project conflict resolution", () => {
   it("asks for another look when the clashes changed, keeping still-valid choices", async () => {
     const { actions, onClose } = setup();
     await screen.findAllByText("0 of 2 chosen");
-    choose("Project: Project Name", "Keep Local version");
+    choose("Project: Project Name", "Keep your version");
     openConflict("Variables");
-    choose('Dataset "Samples": Variables', "Keep Local version");
+    choose('Dataset "Samples": Variables', "Keep your version");
     const changed = { ...variablesConflict, remote: { present: true as const, value: [] } };
     actions.resolveProjectConflict.mockRejectedValueOnce(
       new ProjectConflictChangedError("one", [nameConflict, changed]),
@@ -142,7 +147,7 @@ describe("project conflict resolution", () => {
     expect(screen.getAllByText("1 of 2 chosen")[0]).toBeVisible();
     openConflict("Project Name");
     expect(
-      within(choice("Project: Project Name")).getByRole("radio", { name: "Keep Local version" }),
+      within(choice("Project: Project Name")).getByRole("radio", { name: "Keep your version" }),
     ).toBeChecked();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -167,8 +172,8 @@ describe("project conflict resolution", () => {
     expect(previous).toBeDisabled();
     expect(next).toBeEnabled();
     const sidebar = within(nav.parentElement as HTMLElement);
-    expect(sidebar.getByRole("button", { name: "Local for all" })).toBeVisible();
-    fireEvent.click(sidebar.getByRole("button", { name: "Cloud for all" }));
+    expect(sidebar.getByRole("button", { name: "Yours for all" })).toBeVisible();
+    fireEvent.click(sidebar.getByRole("button", { name: "Theirs for all" }));
     expect(screen.getAllByText("2 of 2 chosen")[0]).toBeVisible();
     expect(apply()).toBeEnabled();
   });
@@ -184,11 +189,11 @@ describe("project conflict resolution", () => {
     const secondGroup = within(nav.getByRole("region", { name: secondLabel }));
     expect(firstGroup.getByText(firstLabel)).toBeVisible();
     expect(secondGroup.getByText(secondLabel)).toBeVisible();
-    choose(`${firstLabel}: Variables`, "Keep Local version");
+    choose(`${firstLabel}: Variables`, "Keep your version");
     fireEvent.click(footer().getByRole("button", { name: "Next field" }));
-    choose(`${firstLabel}: Dataset Name`, "Keep Local version");
+    choose(`${firstLabel}: Dataset Name`, "Keep your version");
     fireEvent.click(secondGroup.getByRole("button", { name: /Variables/ }));
-    choose(`${secondLabel}: Variables`, "Use Cloud version");
+    choose(`${secondLabel}: Variables`, "Use their version");
     expect(firstGroup.getByRole("button", { name: "Variables Choice made" })).toBeVisible();
     expect(card(`${secondLabel}: Variables`)).toBeVisible();
     fireEvent.click(apply());
@@ -213,7 +218,7 @@ describe("project conflict resolution", () => {
     const warning = await screen.findByText("Project no longer available in the cloud");
     expect(warning).toBeVisible();
     expect(screen.getByText(/will remove this project from this device/)).toBeVisible();
-    choose("Project: Whole project", "Use Cloud version");
+    choose("Project: Whole project", "Use their version");
     fireEvent.click(apply());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(actions.resolveProjectConflict).toHaveBeenCalledWith("one", { name: "remote" }, [
@@ -227,7 +232,7 @@ describe("project conflict resolution", () => {
     actions.resolveProjectConflict.mockRejectedValueOnce(
       new ProjectConflictChangedError("one", []),
     );
-    choose('Dataset "Samples": Variables', "Use Cloud version");
+    choose('Dataset "Samples": Variables', "Use their version");
     fireEvent.click(apply());
 
     expect(await screen.findByText("No choices needed")).toBeVisible();
@@ -243,7 +248,7 @@ describe("project conflict resolution", () => {
     expect(screen.queryByRole("navigation", { name: "Conflicting fields" })).toBeNull();
     expect(footer().queryByRole("button", { name: "Previous field" })).toBeNull();
     expect(footer().queryByRole("button", { name: "Next field" })).toBeNull();
-    choose("Project: Project Name", "Use Cloud version");
+    choose("Project: Project Name", "Use their version");
     actions.resolveProjectConflict.mockRejectedValueOnce(new Error("offline"));
     fireEvent.click(apply());
     expect(await screen.findByText("offline")).toBeVisible();
@@ -259,14 +264,14 @@ describe("project conflict resolution", () => {
     expect(footer().getByRole("button", { name: "Next field" })).toBeVisible();
     expect(footer().getByRole("button", { name: "Cancel" })).toBeVisible();
     expect(footer().getByRole("button", { name: "Apply choices" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Cloud for all" })).toBeVisible();
-    choose("Project: Project Name", "Keep Local version");
+    expect(screen.getByRole("button", { name: "Theirs for all" })).toBeVisible();
+    choose("Project: Project Name", "Keep your version");
     fireEvent.click(screen.getByRole("button", { name: "Next field" }));
     expect(await screen.findByText("Field 2 of 2")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Previous field" }));
     expect(await screen.findByText("Field 1 of 2")).toBeVisible();
     expect(
-      within(choice("Project: Project Name")).getByRole("radio", { name: "Keep Local version" }),
+      within(choice("Project: Project Name")).getByRole("radio", { name: "Keep your version" }),
     ).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Next field" }));
     expect(await screen.findByText("Field 2 of 2")).toBeVisible();

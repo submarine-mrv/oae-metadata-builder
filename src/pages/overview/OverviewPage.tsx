@@ -20,7 +20,6 @@ import {
   IconFolder,
   IconPlus,
   IconTrash,
-  IconUsers,
 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -49,7 +48,6 @@ import {
 import { linkedExperiment } from "@/utils/exportSelection";
 import { formStatus } from "@/utils/formStatus";
 import { validateDataset, validateExperiment, validateProject } from "@/utils/validation";
-import ProjectPublicationControl from "@/workspace/ProjectPublicationControl";
 import { useEntityNavigate } from "@/workspace/useEntityNavigate";
 import {
   isProjectOwner,
@@ -57,6 +55,7 @@ import {
   useActiveProjectAccess,
 } from "@/workspace/useProjectAccess";
 import { useProjectTransition } from "@/workspace/useProjectTransition";
+import ProjectBar from "./ProjectBar";
 import ShareProjectModal from "./ShareProjectModal";
 
 export default function OverviewPage() {
@@ -197,12 +196,14 @@ export default function OverviewPage() {
     <AppLayout>
       <Container size="lg" py="xl">
         <Stack gap="xl">
-          <div>
-            <Title order={1} lineClamp={1}>
-              {projectName}
-            </Title>
-            <ProjectPublicationControl onPublishedChange={onPublishedChange} />
-          </div>
+          <ProjectBar
+            name={projectName}
+            projectId={projectData.project_id}
+            access={access}
+            signedIn={!!user}
+            onShare={() => setSharing(true)}
+            onPublishedChange={onPublishedChange}
+          />
 
           <div>
             <Group justify="space-between" mb="md">
@@ -255,19 +256,6 @@ export default function OverviewPage() {
                     </div>
                   </Group>
                   <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-                    {user && access && (
-                      <Button
-                        variant="subtle"
-                        size="xs"
-                        leftSection={<IconUsers size={16} />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSharing(true);
-                        }}
-                      >
-                        {isOwner ? "Share" : "People"}
-                      </Button>
-                    )}
                     {isOwner && (
                       <Tooltip label={deleteDisabledReason ?? "Delete project"}>
                         <span

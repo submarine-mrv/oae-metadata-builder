@@ -1,25 +1,40 @@
 import { ActionIcon, Button, Stack, Text, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCloud, IconCloudCheck, IconCloudX } from "@tabler/icons-react";
-import { useAtomValue } from "jotai";
-import { useState } from "react";
+import { atom, useAtom, useAtomValue } from "jotai";
+import { useEffect, useState } from "react";
 import { authEnabled, authProvider } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import { projectSyncActionsAtom, projectSyncStatusAtom } from "../syncState";
 import ProjectConflictResolution from "./ProjectConflictResolution";
+
+/** The project whose conflict last opened by itself. Outlives the page, since each page mounts its own header. */
+const autoOpenedConflictAtom = atom<string | undefined>(undefined);
 
 export default function ProjectSyncIndicator() {
   const { user } = useAuth();
   const status = useAtomValue(projectSyncStatusAtom);
   const sync = useAtomValue(projectSyncActionsAtom);
   const [conflict, setConflict] = useState<{ projectId: string; message: string } | null>(null);
+  const conflictProjectId = status.state === "error" ? status.projectId : undefined;
+  const conflictMessage = status.state === "error" ? status.message : "";
+  // Edits retry the save and report the conflict again, so only a successful save or a reset
+  // lets the same project's conflict open by itself again.
+  const [autoOpened, setAutoOpened] = useAtom(autoOpenedConflictAtom);
+  const settled = status.state === "synced" || status.state === "disabled";
+  useEffect(() => {
+    if (settled) setAutoOpened(undefined);
+    if (!conflictProjectId || autoOpened === conflictProjectId) return;
+    setAutoOpened(conflictProjectId);
+    setConflict({ projectId: conflictProjectId, message: conflictMessage });
+  }, [conflictProjectId, conflictMessage, settled, autoOpened, setAutoOpened]);
   if (!authEnabled || authProvider !== "supabase" || !user) return null;
 
   const failed = status.state === "error";
   const synced = status.state === "synced";
   const message = failed
     ? status.projectId
-      ? "This project has newer changes that conflict with yours. Click to choose."
+      ? "Someone else changed this project. Click to review."
       : status.message
     : synced
       ? "All changes saved."
