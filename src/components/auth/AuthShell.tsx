@@ -2,6 +2,10 @@ import { Container, Paper, Stack, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 import AppLayout from "@/components/AppLayout";
 
+/** Subtitle shared by the log in and sign up pages. */
+export const APP_TAGLINE =
+  "Create protocol-compliant metadata for OAE projects, experiments and datasets.";
+
 interface AuthShellProps {
   title: string;
   subtitle: string;
