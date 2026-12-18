@@ -46,7 +46,7 @@ import {
 import { validateDataset } from "@/utils/validation";
 import { useCanEdit } from "@/workspace/useProjectAccess";
 import modelOutputUiSchema from "./modelOutputUiSchema";
-import fieldDatasetUiSchema from "./uiSchema";
+import fieldDatasetUiSchema, { datasetUiSchemaWithoutCustomType } from "./uiSchema";
 
 const NoDescription: React.FC<DescriptionFieldProps> = () => null;
 
@@ -91,23 +91,29 @@ function withVariablesAsPlainArray(schema: any) {
   return schema;
 }
 
-const formsByType = new Map<boolean, { schema: RJSFSchema; uiSchema: UiSchema }>();
+type DatasetFormKind = "model_output" | "other" | "field";
+const formsByKind = new Map<DatasetFormKind, { schema: RJSFSchema; uiSchema: UiSchema }>();
 
-/** The schema and uiSchema the RJSF form renders, one object per type since RJSF caches by identity. */
+/** The schema and uiSchema the RJSF form renders, one object per form since RJSF caches by identity. */
 function datasetForm(datasetType: unknown) {
-  const modelOutput = isModelOutputType(datasetType);
-  let form = formsByType.get(modelOutput);
+  const kind: DatasetFormKind = isModelOutputType(datasetType)
+    ? "model_output"
+    : datasetType === "other"
+      ? "other"
+      : "field";
+  let form = formsByKind.get(kind);
   if (!form) {
-    form = modelOutput
-      ? {
-          schema: withVariablesAsPlainArray(getModelOutputDatasetSchema()),
-          uiSchema: modelOutputUiSchema,
-        }
-      : {
-          schema: withVariablesAsPlainArray(getFieldDatasetSchema()),
-          uiSchema: fieldDatasetUiSchema,
-        };
-    formsByType.set(modelOutput, form);
+    form =
+      kind === "model_output"
+        ? {
+            schema: withVariablesAsPlainArray(getModelOutputDatasetSchema()),
+            uiSchema: modelOutputUiSchema,
+          }
+        : {
+            schema: withVariablesAsPlainArray(getFieldDatasetSchema()),
+            uiSchema: kind === "other" ? fieldDatasetUiSchema : datasetUiSchemaWithoutCustomType,
+          };
+    formsByKind.set(kind, form);
   }
   return form;
 }

@@ -173,6 +173,25 @@ test.describe("Conditional Dropdown Fields", () => {
   // These can be added once the JSON Preview toggle is available in the hamburger menu
 });
 
+test.describe("Dataset Type", () => {
+  test("'Other' shows a custom type field, and another type hides it", async ({ page }) => {
+    await createFromOverview(page, "Dataset");
+    await page.waitForLoadState("networkidle");
+
+    const customInput = page.getByLabel("Dataset Type (Custom)");
+    await expect(customInput).not.toBeVisible();
+
+    await page.locator("#root_dataset_type").click();
+    await page.getByRole("option", { name: "Other", exact: true }).click();
+    await expect(customInput).toBeVisible();
+    await customInput.fill("Wave buoy");
+
+    await page.locator("#root_dataset_type").click();
+    await page.getByRole("option", { name: "Cast", exact: true }).click();
+    await expect(customInput).not.toBeVisible();
+  });
+});
+
 test.describe("Import preserves conditional field values", () => {
   const fixturePath = path.resolve("e2e/fixtures/conditional-import.json");
 

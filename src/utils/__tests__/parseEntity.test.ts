@@ -113,6 +113,20 @@ describe("parseExperiment", () => {
 });
 
 describe("parseDataset", () => {
+  it('keeps the custom dataset type only while the dataset type is "other"', () => {
+    const kept = parseDataset(
+      { dataset_type: "other", dataset_type_custom: "Wave buoy" },
+      rootSchema,
+    );
+    expect(kept.dataset_type_custom).toBe("Wave buoy");
+
+    const dropped = parseDataset(
+      { dataset_type: "cast", dataset_type_custom: "orphaned" },
+      rootSchema,
+    );
+    expect(dropped.dataset_type_custom).toBeUndefined();
+  });
+
   // Pre-0.2.0 model datasets stored a multivalued enum checklist in
   // `model_output_variables`. The field is gone from the schema, so importing or
   // restoring one must drop it silently rather than error. Users re-add their

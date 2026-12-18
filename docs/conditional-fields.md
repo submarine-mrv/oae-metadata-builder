@@ -72,6 +72,10 @@ experiment page hides it through the uiSchema instead: `fieldExperimentUiSchemaW
 sets `ui:widget: hidden` while "other" isn't selected, and the model form always hides it. The
 `array-contains` pair in `EXPERIMENT_CONDITIONAL_FIELDS` drops the value once "other" is removed.
 
+`dataset_type_custom` works the same way for a field dataset whose `dataset_type` is "other":
+`datasetUiSchemaWithoutCustomType` hides it for every other type, the model output form always
+hides it, and the pair in `DATASET_CONDITIONAL_FIELDS` drops the value on a type switch.
+
 ## Variable modal
 
 Variables don't go through RJSF, so none of the above applies to them. A field in

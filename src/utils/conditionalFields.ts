@@ -179,6 +179,11 @@ export const DATASET_CONDITIONAL_FIELDS: ConditionalFieldPair[] = [
     triggerValue: "scheduled_access",
     customField: "data_access_date",
   },
+  {
+    triggerField: "dataset_type",
+    triggerValue: "other",
+    customField: "dataset_type_custom",
+  },
 ];
 
 // Conditional field pairs for model output dataset forms.
