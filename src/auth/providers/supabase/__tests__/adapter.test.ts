@@ -5,6 +5,7 @@ const verifyOtp = vi.fn();
 const getSession = vi.fn();
 const updateUser = vi.fn();
 const getUser = vi.fn();
+const signUp = vi.fn();
 type QueryResponse = { data: unknown; error: unknown };
 const single = vi.fn<() => Promise<QueryResponse>>();
 const maybeSingle = vi.fn<() => Promise<QueryResponse>>();
@@ -20,6 +21,7 @@ vi.mock("../client", () => ({
       getSession,
       getUser,
       signOut,
+      signUp,
       verifyOtp,
       updateUser,
     },
@@ -34,12 +36,48 @@ describe("supabaseAuthClient", () => {
     getSession.mockReset();
     updateUser.mockReset();
     getUser.mockReset();
+    signUp.mockReset();
     single.mockReset();
     maybeSingle.mockReset();
     eq.mockClear();
     select.mockClear();
     upsert.mockClear();
     from.mockClear();
+  });
+
+  it("reports email_taken when signup returns a user with no identities", async () => {
+    // Hosted GoTrue answers a signup for a confirmed email with a fake user instead of an error.
+    signUp.mockResolvedValue({
+      data: { user: { id: "fake", identities: [] }, session: null },
+      error: null,
+    });
+
+    const { supabaseAuthClient } = await import("../adapter");
+
+    await expect(
+      supabaseAuthClient.signUpWithPassword({
+        email: "taken@example.test",
+        password: "Password123",
+        redirectTo: "http://localhost/auth/callback",
+      }),
+    ).resolves.toEqual({ session: null, user: null, error: { code: "email_taken" } });
+  });
+
+  it("returns no error for a new signup awaiting confirmation", async () => {
+    signUp.mockResolvedValue({
+      data: { user: { id: "new", identities: [{ id: "identity" }] }, session: null },
+      error: null,
+    });
+
+    const { supabaseAuthClient } = await import("../adapter");
+
+    await expect(
+      supabaseAuthClient.signUpWithPassword({
+        email: "new@example.test",
+        password: "Password123",
+        redirectTo: "http://localhost/auth/callback",
+      }),
+    ).resolves.toEqual({ session: null, user: null, error: null });
   });
 
   it("loads the stored display name from the profile row", async () => {

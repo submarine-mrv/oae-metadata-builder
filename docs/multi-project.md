@@ -22,6 +22,8 @@ A project opens with its first experiment and first dataset selected. The projec
 
 Zero projects is a legal state: first run, and after the last project is deleted. `activeProjectId` is also `null` while viewing All projects, without deleting any project.
 
+`/` sends a signed-out visitor to `/auth/login` when auth is on, on every visit; signed in, or with auth off, it goes to `/overview`. The login page links "Continue without an account" to `/overview`, where the visitor works as a guest in localStorage. Auth pages show the app header with only the brand and a menu of How-to Guide and About. The guest welcome page says work stays in this browser and links to log in or sign up. Signing out returns to log in.
+
 With an empty workspace, `/overview` renders `WelcomePage` (`src/pages/welcome/`). `RequireProject` (`src/workspace/RequireProject.tsx`) wraps `/project`, `/experiment` and `/dataset`, redirecting to `/projects` when projects exist but none is selected, or `/overview` when empty. `/projects` needs no selection but also redirects to `/overview` when empty.
 
 Creating a project, from anywhere, lands on its metadata form, `/projects/<project>/metadata`.
@@ -50,11 +52,13 @@ Code navigates with `useEntityNavigate` (`src/workspace/useEntityNavigate.ts`), 
 
 The pre-slug paths `/overview`, `/project`, `/experiment` and `/dataset` still work: `ActivePageRedirect` replaces them with the active project's URL, and `/overview` stays the welcome screen while the workspace is empty.
 
-On a cloud project's Overview, **Share** (for owners) or **People** (for other members) opens the sharing dialog. **Copy link** copies the stable project Overview URL (`useCopyLink`). For an experiment or dataset, copy its URL from the address bar. Guest projects live in one browser, so guests don't get sharing controls.
+On a cloud project's Overview, the project bar at the top holds the project name, a line with its ID, publish date and sharing, and the whole-project actions: **Share** (for owners) or **Shared** (for other members) opens the sharing dialog, and owners get the publish button. **Copy link** copies the stable project Overview URL (`useCopyLink`). For an experiment or dataset, copy its URL from the address bar. Guest projects live in one browser, so guests don't get sharing controls.
 
 ## Header and /projects
 
 While the workspace is empty, the header shows the brand, Import and the menu. Once a project exists it adds the project crumb, the section tabs and Export. Below 1280px the tabs move to a second row, and at 768px and below Import and Export move into the menu.
+
+Export opens a dialog (`DownloadModal`, state in `useDownloadModal`, rules in `src/utils/exportTree.ts`) that shows the project as a tree: the project, a "Project metadata" row that is always included, one branch per experiment holding an "Experiment metadata" row and its datasets, then a "No experiment" branch for datasets without one. A dataset's experiment is found by its linking metadata, then by the `experiment_id` string. Group rows act like any tree: checked means everything below, a dash means some. Ticking a dataset locks its experiment's metadata on, so a dataset never leaves without its experiment. Defaults come from the page in the URL (`defaultExportSelection`): an experiment page ticks that experiment and its datasets, a dataset page ticks that dataset, any other page ticks everything. A branch starts expanded only when it has datasets and something in it is ticked, and its row shows how many datasets it holds. Long names truncate and show in full on hover. A record with validation errors shows an orange dot and its error count; a collapsed experiment shows its own count on the experiment row. When any record in the file has errors, a note under the tree says the download is a draft; errors never block it. The file keeps the usual container format with only the included records, and is named `<project_id>_metadata.json` as the protocol recommends. The note at the top of the dialog asks for only the datasets in one repository submission.
 
 The crumb is `ProjectSwitcher` (`src/components/ProjectSwitcher.tsx`). Its menu lists every project, then "New project" and "All projects…". Entering `/projects` clears the selection and hides project tabs and Export. Picking a project opens its overview, `/projects/<project>`, whose H1 is the project name.
 

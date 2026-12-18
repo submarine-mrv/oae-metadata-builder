@@ -17,15 +17,17 @@ const summary: ProjectSummary = {
 };
 
 function renderCard(access?: ProjectAccess, published = false) {
+  const onOpen = vi.fn();
   const store = createStore();
   if (access) store.set(projectAccessAtom, { p: access });
   render(
     <MantineProvider>
       <Provider store={store}>
-        <ProjectCard project={summary} published={published} onOpen={vi.fn()} onDelete={vi.fn()} />
+        <ProjectCard project={summary} published={published} onOpen={onOpen} onDelete={vi.fn()} />
       </Provider>
     </MantineProvider>,
   );
+  return { onOpen };
 }
 
 describe("ProjectCard sharing", () => {
@@ -66,5 +68,37 @@ describe("ProjectCard sharing", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Unpublish this project before deleting it.",
     );
+  });
+
+  it("marks a published project with a labelled icon", () => {
+    renderCard(undefined, true);
+    expect(screen.getByLabelText("Published")).toBeInTheDocument();
+  });
+
+  it.each([
+    [4, "Shared with 4 people"],
+    [1, "Shared with 1 person"],
+  ])("shows how many people an owned project is shared with (%i)", (memberCount, label) => {
+    renderCard({ role: "owner", ownerEmail: "me@example.com", updatedByEmail: null, memberCount });
+    const indicator = screen.getByLabelText(label);
+    expect(indicator).toHaveTextContent(String(memberCount));
+  });
+
+  it("shows no indicators for an unshared, unpublished project", () => {
+    renderCard({
+      role: "owner",
+      ownerEmail: "me@example.com",
+      updatedByEmail: null,
+      memberCount: 0,
+    });
+    expect(screen.queryByLabelText("Published")).toBeNull();
+    expect(screen.queryByLabelText(/Shared with/)).toBeNull();
+    expect(screen.getByText("1 experiment · 0 datasets")).toBeInTheDocument();
+  });
+
+  it("opens the project when an indicator is clicked", () => {
+    const { onOpen } = renderCard(undefined, true);
+    fireEvent.click(screen.getByLabelText("Published"));
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 });

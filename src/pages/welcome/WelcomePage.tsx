@@ -1,7 +1,8 @@
-import { Anchor, Button, Container, Group, Stack, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Button, Container, Group, Stack, Text, Title } from "@mantine/core";
 import { IconFileImport, IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
+import { authEnabled } from "@/auth/config";
 import AppLayout from "@/components/AppLayout";
 import ImportFlow from "@/components/ImportFlow";
 import { useImportFlow } from "@/hooks/useImportFlow";
@@ -73,11 +74,25 @@ export default function WelcomePage() {
             </Anchor>
             .
           </Text>
-          <Text size="sm" c="dimmed">
-            {cloud
-              ? "Your projects are saved to your account."
-              : "Your work is saved in this browser only. Export a project to keep a copy."}
-          </Text>
+          {authEnabled && !cloud ? (
+            <Alert color="abyssal" variant="light">
+              Without an account, your projects are saved in this browser only.{" "}
+              <Anchor underline="always" inherit component={Link} to="/auth/login">
+                Log in
+              </Anchor>{" "}
+              or{" "}
+              <Anchor underline="always" inherit component={Link} to="/auth/sign-up">
+                sign up
+              </Anchor>{" "}
+              to save them to the cloud and share them with your team.
+            </Alert>
+          ) : (
+            <Text size="sm" c="dimmed">
+              {cloud
+                ? "Your projects are saved to your account."
+                : "Your work is saved in this browser only. Export a project to keep a copy."}
+            </Text>
+          )}
           <Group mt="md">
             <Button leftSection={<IconPlus size={16} />} onClick={handleCreate}>
               Create your first project

@@ -22,8 +22,8 @@ describe("project transition save boundary", () => {
     const flush = vi.fn(() => new Promise<void>(() => {}));
     store.set(projectSyncActionsAtom, {
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
+      previewProjectConflict: vi.fn(),
+      resolveProjectConflict: vi.fn(),
       flush,
       stop: vi.fn(),
       migrateLocalProjects: vi.fn(),
@@ -41,8 +41,8 @@ describe("project transition save boundary", () => {
     const flush = vi.fn().mockRejectedValue(new Error("not saved"));
     store.set(projectSyncActionsAtom, {
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
+      previewProjectConflict: vi.fn(),
+      resolveProjectConflict: vi.fn(),
       flush,
       stop: vi.fn(),
       migrateLocalProjects: vi.fn(),
@@ -63,8 +63,8 @@ describe("project transition save boundary", () => {
     const remove = vi.fn().mockRejectedValue(new Error("remote conflict"));
     store.set(projectSyncActionsAtom, {
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
+      previewProjectConflict: vi.fn(),
+      resolveProjectConflict: vi.fn(),
       flush: vi.fn().mockResolvedValue(undefined),
       stop: vi.fn(),
       migrateLocalProjects: vi.fn(),

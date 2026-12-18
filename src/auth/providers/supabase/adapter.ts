@@ -42,6 +42,10 @@ export const supabaseAuthClient: AuthClient = {
         emailRedirectTo: redirectTo,
       },
     });
+    // With email confirmations on, GoTrue answers a signup for a confirmed email with a fake user that has no identities.
+    if (response.data.user?.identities?.length === 0) {
+      return failedResult({ code: "user_already_exists" });
+    }
     return result(response.data.session, response.error);
   },
 

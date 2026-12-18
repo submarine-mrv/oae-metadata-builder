@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProjectSyncIndicator from "../sync/ProjectSyncIndicator";
@@ -17,8 +17,7 @@ describe("cloud status indicator", () => {
     vi.clearAllMocks();
   });
 
-  function setup() {
-    const store = createStore();
+  function setup(store = createStore()) {
     render(
       <MantineProvider>
         <Provider store={store}>
@@ -58,6 +57,75 @@ describe("cloud status indicator", () => {
     );
   });
 
+  const TITLE = "Someone else changed this project";
+  const conflict = (projectId = "one") => ({
+    state: "error" as const,
+    message: 'Newer changes also edited "Project Name".',
+    projectId,
+    noRetry: true as const,
+  });
+  const closeDialog = () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+  it("opens the conflict dialog when a conflict arrives", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    expect(await screen.findByRole("dialog", { name: TITLE })).toBeInTheDocument();
+  });
+
+  it("keeps a dismissed conflict closed while the same conflict is reported again", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    await screen.findByRole("dialog", { name: TITLE });
+    closeDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull());
+    act(() =>
+      store.set(projectSyncStatusAtom, { ...conflict(), message: "Newer changes also edited it." }),
+    );
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Not saved" }));
+    expect(await screen.findByRole("dialog", { name: TITLE })).toBeInTheDocument();
+  });
+
+  it("keeps a dismissed conflict closed through the save attempts that report it again", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    await screen.findByRole("dialog", { name: TITLE });
+    closeDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull());
+    act(() => store.set(projectSyncStatusAtom, { state: "pending", message: "Not saved yet." }));
+    act(() => store.set(projectSyncStatusAtom, { state: "syncing" }));
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+  });
+
+  it("keeps a dismissed conflict closed after navigating to another page", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    await screen.findByRole("dialog", { name: TITLE });
+    closeDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull());
+    cleanup();
+    setup(store);
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+  });
+
+  it("opens again for a new conflict after the first clears", async () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    await screen.findByRole("dialog", { name: TITLE });
+    closeDialog();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull());
+    act(() => store.set(projectSyncStatusAtom, { state: "synced" }));
+    act(() => store.set(projectSyncStatusAtom, conflict()));
+    expect(await screen.findByRole("dialog", { name: TITLE })).toBeInTheDocument();
+  });
+
+  it("does not open for an error without a projectId", () => {
+    const store = setup();
+    act(() => store.set(projectSyncStatusAtom, { state: "error", message: "Save failed" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("opens the conflict dialog for a conflict instead of a notification", async () => {
     const store = setup();
     act(() =>
@@ -69,7 +137,7 @@ describe("cloud status indicator", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Not saved" }));
-    expect(await screen.findByText("Your changes conflict with newer ones")).toBeVisible();
+    expect(await screen.findByText(TITLE)).toBeVisible();
     expect(notifications.show).not.toHaveBeenCalled();
   });
 });

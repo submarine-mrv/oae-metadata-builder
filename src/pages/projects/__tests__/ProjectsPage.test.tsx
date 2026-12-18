@@ -89,17 +89,17 @@ describe("ProjectsPage", () => {
       .get(workspaceAtom)
       .projects.find((project) => project.state.projectData.name === "Public trial")?.id;
     publication.ids.mockResolvedValue([publicId]);
-    await screen.findByText("Published");
-    expect(screen.getAllByText("Published")).toHaveLength(1);
+    await screen.findByLabelText("Published");
+    expect(screen.getAllByLabelText("Published")).toHaveLength(1);
     const publicCard = screen
       .getByRole("button", { name: "Open Public trial" })
-      .closest(".mantine-Card-root");
-    expect(publicCard).toHaveTextContent("Published");
+      .closest(".mantine-Card-root") as HTMLElement;
+    expect(within(publicCard).getByLabelText("Published")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete Public trial" })).toBeDisabled();
     const privateCard = screen
       .getByRole("button", { name: "Open Private trial" })
-      .closest(".mantine-Card-root");
-    expect(privateCard).not.toHaveTextContent("Published");
+      .closest(".mantine-Card-root") as HTMLElement;
+    expect(within(privateCard).queryByLabelText("Published")).toBeNull();
     expect(screen.getByRole("button", { name: "Delete Private trial" })).toBeEnabled();
     expect(screen.queryByText("Private", { exact: true })).not.toBeInTheDocument();
   });
@@ -111,10 +111,10 @@ describe("ProjectsPage", () => {
     act(() => store.set(createProjectAtom));
     await screen.findByText("status offline");
     expect(screen.getByRole("button", { name: "Delete Unnamed Project" })).toBeDisabled();
-    expect(screen.queryByText("Published")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Published")).toBeNull();
     publication.ids.mockResolvedValue([store.get(workspaceAtom).projects[0].id]);
     act(() => screen.getByRole("button", { name: "Retry status" }).click());
-    await screen.findByText("Published");
+    await screen.findByLabelText("Published");
     expect(screen.queryByText("status offline")).not.toBeInTheDocument();
   });
 
@@ -155,8 +155,8 @@ describe("ProjectsPage", () => {
     });
     store.set(projectSyncActionsAtom, {
       refresh: vi.fn(),
-      keepProjectChanges: vi.fn(),
-      discardProjectChanges: vi.fn(),
+      previewProjectConflict: vi.fn(),
+      resolveProjectConflict: vi.fn(),
       flush: vi.fn(),
       migrateLocalProjects: vi.fn(),
       stop: vi.fn(),
