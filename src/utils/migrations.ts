@@ -170,6 +170,11 @@ type Migration = (data: Record<string, any>) => Record<string, any>;
 
 // Each entity runs only its own migrations, in order. Return the same reference
 // when nothing changes, so callers can tell whether to write back.
+/** The schema dropped the `underway` dataset type; `flow_thru` covers it. */
+export function migrateUnderwayDatasetType(data: Record<string, any>): Record<string, any> {
+  return data?.dataset_type === "underway" ? { ...data, dataset_type: "flow_thru" } : data;
+}
+
 const PROJECT_MIGRATIONS: Migration[] = [
   migrateFormDataBoxStrings, // v0: W S E N → S W N E (SOSO format)
   migrateResearchProject, // 0.6.0: research_project → name
@@ -185,6 +190,7 @@ const DATASET_MIGRATIONS: Migration[] = [
   migratePHCalibrationStandard, // 0.6.0: pH calibration standard_used, dye type rename
   migrateIds, // 0.8.0: project_id, experiment_id pattern
   migratePlatformTypeUri, // 0.8.0: NERC L06 URI → key
+  migrateUnderwayDatasetType, // underway → flow_thru
 ];
 
 function runMigrations<T extends Record<string, any>>(migrations: Migration[], data: T): T {

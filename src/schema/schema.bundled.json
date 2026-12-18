@@ -2250,7 +2250,6 @@
         "model_output",
         "socioeconomic",
         "net_tow",
-        "underway",
         "other"
       ],
       "title": "DatasetType",
@@ -8153,5 +8152,5 @@
   ],
   "title": "OAE Data Protocol - Technical Documentation",
   "type": "object",
-  "version": "0.7.0+dev.7c6af283"
+  "version": "0.8.0+dev.285d2aa3"
 }

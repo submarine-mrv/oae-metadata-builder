@@ -35,6 +35,8 @@ you use it; minor versions add features or adopt a new schema version; patches f
   that hold the links are converted when they load.
 - Analyzing instrument type drops "YSI", which named a manufacturer, and adds "Optical Backscatter
   Sensor".
+- Dataset type drops "Underway". "Flow Thru" now covers continuous measurements on a moving vessel
+  or at a fixed site, and saved datasets marked "Underway" become "Flow Thru" when they load.
 - Project sharing is tied to each person's account rather than their email address, so it
   follows an email change.
 - Uses schema 0.6.1, which publishes a single JSON Schema and drops the unused `experiments`

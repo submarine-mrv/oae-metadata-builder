@@ -9,6 +9,7 @@ import {
   migratePublicComments,
   migrateResearchProject,
   migrateSeaNameUris,
+  migrateUnderwayDatasetType,
 } from "../migrations";
 
 describe("migratePublicComments", () => {
@@ -265,5 +266,23 @@ describe("migratePlatformTypeUri", () => {
       platform_info: { platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/31/" },
     });
     expect(result.platform_info.platform_type).toBe("research_vessel");
+  });
+});
+
+describe("migrateUnderwayDatasetType", () => {
+  it("turns underway into flow_thru", () => {
+    expect(migrateUnderwayDatasetType({ name: "D", dataset_type: "underway" })).toEqual({
+      name: "D",
+      dataset_type: "flow_thru",
+    });
+  });
+
+  it("leaves other dataset types alone", () => {
+    const data = { dataset_type: "bottle" };
+    expect(migrateUnderwayDatasetType(data)).toBe(data);
+  });
+
+  it("runs as part of migrateDataset", () => {
+    expect(migrateDataset({ dataset_type: "underway" }).dataset_type).toBe("flow_thru");
   });
 });
