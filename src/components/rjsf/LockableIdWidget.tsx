@@ -121,8 +121,10 @@ export default function LockableIdWidget<
     [onChange],
   );
 
-  const hasError = rawErrors && rawErrors.length > 0;
-  const errorMessage = hasError ? rawErrors.join(", ") : undefined;
+  const errors = [...(rawErrors ?? []), availability.message].filter(Boolean);
+  const errorText = errors.length > 0 ? errors.join(", ") : undefined;
+  const errorMessage =
+    errorText && availability.message ? <span role="status">{errorText}</span> : errorText;
 
   const lockedStyles = {
     input: {
@@ -144,20 +146,6 @@ export default function LockableIdWidget<
           disabled={disabled}
           readOnly={readonly || isLocked}
           error={errorMessage}
-          description={
-            availability.message ? (
-              <span role="status">
-                {availability.message}{" "}
-                <button
-                  type="button"
-                  className="underline cursor-pointer"
-                  onClick={availability.retry}
-                >
-                  Recheck ID
-                </button>
-              </span>
-            ) : undefined
-          }
           onChange={handleChange}
           onFocus={handleFocus}
           onBlur={handleBlur}

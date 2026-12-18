@@ -15,7 +15,7 @@ import { buildAuthRedirectUrl } from "@/auth/redirects";
 import { useAuth } from "@/auth/useAuth";
 import { setPendingVerificationEmail } from "@/auth/verification";
 import { trackEvent } from "@/utils/analytics";
-import AuthShell from "./AuthShell";
+import AuthShell, { APP_TAGLINE } from "./AuthShell";
 
 export default function SignUpForm({ inviteExpired = false }: { inviteExpired?: boolean }) {
   const { client } = useAuth();
@@ -62,7 +62,7 @@ export default function SignUpForm({ inviteExpired = false }: { inviteExpired?: 
   return (
     <AuthShell
       title="Create an account"
-      subtitle="Keep your metadata work ready for the next step."
+      subtitle={APP_TAGLINE}
       footer={
         <>
           Already registered?{" "}

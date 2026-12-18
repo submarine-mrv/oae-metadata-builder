@@ -1,3 +1,5 @@
+import type { AuthStatus } from "./types";
+
 export function buildAuthRedirectUrl({
   type,
   returnTo,
@@ -25,4 +27,14 @@ export function safeReturnTo(value: string | null | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** Where "/" sends a visitor; null while the session is still loading. */
+export function landingPath(
+  auth: { status: AuthStatus; isAuthenticated: boolean },
+  enabled: boolean,
+): "/overview" | "/auth/login" | null {
+  if (!enabled || auth.isAuthenticated) return "/overview";
+  if (auth.status === "loading") return null;
+  return "/auth/login";
 }

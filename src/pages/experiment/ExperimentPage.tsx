@@ -51,7 +51,9 @@ import {
 } from "@/utils/schemaViews";
 import { validateExperiment } from "@/utils/validation";
 import { useCanEdit } from "@/workspace/useProjectAccess";
-import fieldExperimentUiSchema from "./fieldExperimentUiSchema";
+import fieldExperimentUiSchema, {
+  fieldExperimentUiSchemaWithoutCustomType,
+} from "./fieldExperimentUiSchema";
 import modelUiSchema from "./modelUiSchema";
 
 const NoDescription: React.FC<DescriptionFieldProps> = () => null;
@@ -74,15 +76,19 @@ const schemaGetters: Record<string, () => RJSFSchema> = {
 
 const formsByType = new Map<string, { schema: RJSFSchema; uiSchema: UiSchema }>();
 
-/** The schema and uiSchema for a schema type, one object per type since RJSF caches by identity. */
-function experimentForm(schemaType: string) {
-  let form = formsByType.get(schemaType);
+/** The schema and uiSchema for a form, one object per form since RJSF caches by identity. */
+function experimentForm(schemaType: string, hasOtherType: boolean) {
+  const key = `${schemaType}:${hasOtherType}`;
+  let form = formsByType.get(key);
   if (!form) {
+    const fieldUiSchema = hasOtherType
+      ? fieldExperimentUiSchema
+      : fieldExperimentUiSchemaWithoutCustomType;
     form = {
       schema: (schemaGetters[schemaType] ?? getInSituExperimentSchema)(),
-      uiSchema: schemaType === "model" ? modelUiSchema : fieldExperimentUiSchema,
+      uiSchema: schemaType === "model" ? modelUiSchema : fieldUiSchema,
     };
-    formsByType.set(schemaType, form);
+    formsByType.set(key, form);
   }
   return form;
 }
@@ -94,8 +100,10 @@ export default function ExperimentPage() {
 
   const experiment = useExperiment(activeExperimentId);
   const formData = experiment?.formData ?? NO_DATA;
+  const experimentTypes: readonly string[] = formData.experiment_types ?? [];
   const { schema: activeSchema, uiSchema: activeUiSchema } = experimentForm(
     getExperimentSchemaType(formData.experiment_types ?? []),
+    experimentTypes.includes("other"),
   );
 
   // AJV validation result, memoized on form data. Split by err.name.

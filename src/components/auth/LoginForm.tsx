@@ -7,7 +7,7 @@ import type { AuthErrorCode } from "@/auth/types";
 import { useAuth } from "@/auth/useAuth";
 import { setPendingVerificationEmail } from "@/auth/verification";
 import { trackEvent } from "@/utils/analytics";
-import AuthShell from "./AuthShell";
+import AuthShell, { APP_TAGLINE } from "./AuthShell";
 
 const LOGIN_ERROR_MESSAGES: Partial<Record<AuthErrorCode, string>> = {
   ...COMMON_AUTH_ERROR_MESSAGES,
@@ -45,7 +45,7 @@ export default function LoginForm() {
   return (
     <AuthShell
       title="Log in"
-      subtitle="Access your metadata workspace."
+      subtitle={APP_TAGLINE}
       footer={
         <>
           New here?{" "}
@@ -53,6 +53,18 @@ export default function LoginForm() {
             Create an account
           </Anchor>
         </>
+      }
+      aside={
+        <Anchor
+          ta="center"
+          href="/overview"
+          onClick={(event) => {
+            event.preventDefault();
+            void navigate({ to: "/overview" });
+          }}
+        >
+          Continue without an account →
+        </Anchor>
       }
     >
       <form onSubmit={submit}>

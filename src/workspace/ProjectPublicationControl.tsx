@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Modal, Stack, Text } from "@mantine/core";
+import { Alert, Anchor, Button, Group, Modal, Stack, Table, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -7,21 +7,26 @@ import { useAuth } from "@/auth/useAuth";
 import { activeProjectAtom } from "@/state/atoms";
 import { buildMetadataDocument } from "@/utils/exportImport";
 import { equalData } from "./merge";
+import PublishSplitButton, { type PublishButtonState } from "./PublishSplitButton";
+import { publicationBlockers } from "./publicationBlockers";
 import { buildProjectPublicationPayload } from "./publicationPayload";
 import type {
   createPublicationClient,
   ProjectPublicationStatus,
 } from "./supabasePublicationClient";
 import { projectSyncActionsAtom } from "./syncState";
-import { type ProjectRecord, projectDisplayName } from "./types";
+import type { ProjectRecord } from "./types";
+import { useEntityNavigate } from "./useEntityNavigate";
 import { useProjectAccess } from "./useProjectAccess";
 
 type PublicationClient = ReturnType<typeof createPublicationClient>;
 
 export default function ProjectPublicationControl({
   onPublishedChange,
+  onStatusChange,
 }: {
   onPublishedChange?: (published: boolean | null) => void;
+  onStatusChange?: (status: ProjectPublicationStatus | null) => void;
 }) {
   const { user, isAuthenticated } = useAuth();
   const project = useAtomValue(activeProjectAtom);
@@ -42,6 +47,7 @@ export default function ProjectPublicationControl({
       ownerId={user.id}
       sourceProjectId={project.id}
       onPublishedChange={onPublishedChange}
+      onStatusChange={onStatusChange}
     />
   );
 }
@@ -50,16 +56,21 @@ function PublicationControl({
   ownerId,
   sourceProjectId,
   onPublishedChange,
+  onStatusChange,
 }: {
   ownerId: string;
   sourceProjectId: string;
   onPublishedChange?: (published: boolean | null) => void;
+  onStatusChange?: (status: ProjectPublicationStatus | null) => void;
 }) {
   const store = useStore();
+  const goTo = useEntityNavigate();
   const project = useAtomValue(activeProjectAtom);
   const [client, setClient] = useState<PublicationClient | null>(null);
   const [status, setStatus] = useState<ProjectPublicationStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  // False until the first check finishes. A recheck keeps showing what is already known.
+  const [checked, setChecked] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [review, setReview] = useState<ProjectRecord | null>(null);
@@ -88,8 +99,10 @@ function PublicationControl({
   const reviewUnchanged = review !== null && matchesPublication(review);
 
   useEffect(() => {
-    onPublishedChange?.(loading || statusError ? null : (status?.published ?? false));
-  }, [loading, statusError, status, onPublishedChange]);
+    const known = checked && !statusError;
+    onPublishedChange?.(known ? (status?.published ?? false) : null);
+    onStatusChange?.(known ? status : null);
+  }, [checked, statusError, status, onPublishedChange, onStatusChange]);
 
   const loadStatus = useCallback(
     async (target: PublicationClient) => {
@@ -104,7 +117,10 @@ function PublicationControl({
           setStatusError(error instanceof Error ? error.message : "Could not check publication.");
         }
       } finally {
-        if (mounted.current && revision === request.current) setLoading(false);
+        if (mounted.current && revision === request.current) {
+          setLoading(false);
+          setChecked(true);
+        }
       }
     },
     [sourceProjectId],
@@ -124,6 +140,7 @@ function PublicationControl({
         if (!cancelled) {
           setStatusError(error instanceof Error ? error.message : "Could not load publication.");
           setLoading(false);
+          setChecked(true);
         }
       });
     return () => {
@@ -196,22 +213,37 @@ function PublicationControl({
     }
   };
 
+  const blockers = review && mode === "publish" ? publicationBlockers(review) : [];
+  const buttonState: PublishButtonState = !checked
+    ? "loading"
+    : statusError
+      ? "error"
+      : !status?.published
+        ? "unpublished"
+        : unchanged
+          ? "unchanged"
+          : "changed";
+  const experimentCount = review?.state.experiments.length ?? 0;
+  const datasetCount = review?.state.datasets.length ?? 0;
+  const oaedataLink = (
+    <Anchor href="https://oaedata.org" target="_blank" rel="noopener noreferrer" size="sm">
+      oaedata.org
+    </Anchor>
+  );
+  const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+  const reviewPage = (blocker: (typeof blockers)[number]) => {
+    setReview(null);
+    if (blocker.kind === "project") goTo("metadata");
+    else goTo(blocker.kind, { entityId: blocker.id });
+  };
+
   return (
     <>
-      <Group gap="xs" mt="xs">
-        <Button
-          title={unchanged ? "There are no unpublished changes." : "Publish this project"}
-          disabled={loading || (!statusError && !!unchanged)}
-          onClick={() => open("publish")}
-        >
-          {status?.published ? "Publish Updates" : "Publish"}
-        </Button>
-        {status?.published && (
-          <Button variant="outline" color="red" onClick={() => open("unpublish")}>
-            Unpublish
-          </Button>
-        )}
-      </Group>
+      <PublishSplitButton
+        state={buttonState}
+        onPublish={() => open("publish")}
+        onUnpublish={() => open("unpublish")}
+      />
       <Modal
         opened={review !== null}
         onClose={() => {
@@ -220,30 +252,18 @@ function PublicationControl({
         closeOnClickOutside={!busy}
         closeOnEscape={!busy}
         withCloseButton={!busy}
-        title="Project publication"
+        title={
+          mode === "unpublish"
+            ? "Unpublish project"
+            : status?.published
+              ? "Publish updates"
+              : "Publish project"
+        }
         centered
         size="lg"
       >
         {review && (
           <Stack>
-            <Group justify="space-between">
-              <Text fw={600}>{projectDisplayName(review.state)}</Text>
-              <Badge color={status?.published ? "green" : "gray"}>
-                {loading
-                  ? "Checking status"
-                  : statusError
-                    ? "Status unavailable"
-                    : status?.published
-                      ? "Published"
-                      : "Private"}
-              </Badge>
-            </Group>
-            {status?.published && (
-              <Text size="sm">
-                Currently published as {status.projectId}. Draft edits do not change this
-                publication until you publish again.
-              </Text>
-            )}
             {statusError && (
               <Alert color="red" title="Publication status unavailable">
                 <Text size="sm">{statusError}</Text>
@@ -261,31 +281,61 @@ function PublicationControl({
             )}
             {mode === "publish" ? (
               <>
-                <Text>
-                  Publish the complete project, including {review.state.experiments.length}{" "}
-                  experiments and {review.state.datasets.length} datasets, to Data Commons at{" "}
-                  <a href="https://oaedata.org" target="_blank" rel="noopener noreferrer">
-                    oaedata.org
-                  </a>
+                <Text size="sm">
+                  {status?.published
+                    ? "This replaces the published version of the whole project, with its"
+                    : "This publishes the whole project, with its"}{" "}
+                  {plural(experimentCount, "experiment")} and {plural(datasetCount, "dataset")},{" "}
+                  {status?.published ? "on" : "to"} {oaedataLink}.
                 </Text>
-                <Alert color="hadal.9" title="This metadata will be public">
-                  All metadata, including names, emails, identifiers and access links, will be
-                  readable and downloadable without signing in. This replaces any previous
-                  publication of this draft, including its previous project ID.
-                </Alert>
-                {validationError && (
-                  <Alert color="red" title="Fix metadata before publishing">
-                    <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
-                      {validationError}
-                    </Text>
+                {blockers.length > 0 ? (
+                  <Alert color="red" title="Fix these before publishing">
+                    <Table withRowBorders={false} verticalSpacing={4} horizontalSpacing={0}>
+                      <Table.Tbody>
+                        {blockers.map((blocker) => (
+                          <Table.Tr key={`${blocker.kind}:${blocker.id ?? ""}`}>
+                            <Table.Td>
+                              <Text size="sm" fw={500} truncate maw={260}>
+                                {blocker.name}
+                              </Text>
+                            </Table.Td>
+                            <Table.Td>
+                              <Text size="sm" c="dimmed">
+                                {blocker.errorCount === 1
+                                  ? "1 field missing"
+                                  : `${blocker.errorCount} fields missing`}
+                              </Text>
+                            </Table.Td>
+                            <Table.Td ta="right">
+                              <Button
+                                size="compact-sm"
+                                variant="subtle"
+                                aria-label={`Review ${blocker.name}`}
+                                onClick={() => reviewPage(blocker)}
+                              >
+                                Review
+                              </Button>
+                            </Table.Td>
+                          </Table.Tr>
+                        ))}
+                      </Table.Tbody>
+                    </Table>
                   </Alert>
+                ) : (
+                  validationError && (
+                    <Alert color="red" title="Fix metadata before publishing">
+                      <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
+                        {validationError}
+                      </Text>
+                    </Alert>
+                  )
                 )}
               </>
             ) : (
-              <Alert color="hadal.9" title="Unpublish this project?">
-                This hides the entire project from new Data Commons reads. Your draft and saved
-                metadata remain intact. Previously downloaded copies cannot be recalled.
-              </Alert>
+              <Text size="sm">
+                This hides the project and all its experiments and datasets from {oaedataLink}. Your
+                draft stays as it is.
+              </Text>
             )}
             {actionError && (
               <Alert color="red" title="Publication not completed">
@@ -309,7 +359,7 @@ function PublicationControl({
                 onClick={submit}
               >
                 {mode === "unpublish"
-                  ? "Confirm unpublish"
+                  ? "Unpublish"
                   : status?.published
                     ? "Update publication"
                     : "Publish project"}

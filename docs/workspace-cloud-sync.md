@@ -8,14 +8,19 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - One `metadata_builder_sessions` row stores each project. Whoever first saves it
   owns it for good.
 - The owner shares a project by email as **editor** (edits everything) or
-  **viewer** (read only), from Share on its Overview. Grants belong to the
+  **viewer** (read only), from Share in the Overview's project bar. Grants belong to the
   person's account, not the address, so they follow email changes. Someone with
   a confirmed account gets access at once and no email. Anyone else is created
   as a pending account and emailed an invitation (the `project-members` Edge
   Function in oae-iac); they get access once they accept it. Only the owner sees
-  pending people, marked Pending, with Resend. If the invitation email can't be
-  sent, the person isn't added and the owner sees an error. Only the owner
-  deletes the project or manages people; members can leave.
+  pending people, marked Pending (hover it for when they were invited). The Share
+  dialog puts the add form first, then "People with access", one row per person
+  with the role on the right. For the owner each role is a menu: Editor, Viewer,
+  Resend invitation (pending only) and Remove access. A successful add or resend
+  shows a line saying who has access or was invited. If the invitation email
+  can't be sent, the person isn't added and the owner sees an error. Copy link
+  sits in the footer. Only the owner deletes the project or manages people;
+  members can leave from the footer.
 - An invited account has no password of its own until it sets one, flagged by
   `invited_at` without `user_metadata.password_set` (`AuthUser.needsPassword`).
   The root route sends it to `/auth/set-password` and cloud sync waits until
@@ -39,8 +44,8 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - Conditional saves/deletes use the acknowledged hash to reject stale writes.
 - Draft saves accept duplicate project and experiment metadata IDs unchanged.
   `check_metadata_builder_id_availability` checks catalog availability when an
-  ID field loads or loses focus, not on every keystroke. A field advisory explains
-  conflicts without blocking edits or sync and offers Recheck ID for those warnings.
+  ID field loads or loses focus, not on every keystroke. A conflict shows as a red
+  field error after any validation errors, without blocking edits or sync.
   Request failures are logged to the browser console, not shown in the form.
   At publication, the database enforces one case-insensitive namespace for project and experiment IDs.
   Drafts do not reserve names, so an available ID may be claimed before publication.
@@ -70,12 +75,34 @@ Guests and the memory auth provider retain browser persistence. Enable with
 - Stop removes listeners/timers and ignores late responses after account changes.
 
 The login-only cloud icon beside Import shows pending, saved, or failed state.
-Hover for details. Only the failed state is clickable. A conflict opens a dialog
-with two choices, keep my changes or use newer changes. The choice applies only
-where both sides edited the same thing; every other edit from either side is
-kept. On a shared project,
-Overview shows who last edited it ("you" for your own edits). Other errors show the message, with Retry save unless the project has a
-newer format.
+Hover for details. Only the failed state is clickable. A conflict opens the
+"Someone else changed this project" dialog by itself, once per conflict; after
+the user closes it, clicking the red cloud reopens it. The dialog fetches the
+latest cloud copy of the affected project only and labels the two sides "Your
+version" and "Their version". For multiple
+conflicts, desktop shows a field navigator with checkmarks for completed
+choices, with **Yours for all** / **Theirs for all** at the top of it; on mobile
+they sit under the description. Experiments and datasets are grouped by their internal IDs so
+records with the same name stay separate. Mobile shows one field at a time.
+The footer groups the `<` / `>` field arrows, Cancel and Apply; Apply is
+unavailable until every conflict has a choice. Simple values are shown side by side. Objects
+and arrays show a formatted JSON diff scoped to the conflicting field, with
+array entries matched by content. There is no separate JSON mode or
+variable-specific viewer.
+
+A choice covers the whole top-level field. A type change, a clashing
+addition, or a project with no shared baseline is one whole-item choice.
+Inherited IDs follow the source project or experiment and do not require
+separate answers; a rename updates both the field and the record label.
+Experiment and dataset deletions win over edits and return the user to the
+project Overview if the deleted page was open. If a cloud project is no
+longer available, the dialog explains that choosing their version removes its local
+copy. Other edits from either side are kept. If the
+clashes change before Apply (an edit elsewhere or here), nothing is saved: the
+dialog refreshes, keeps choices whose values are unchanged, and asks for
+another look. On a shared project, Overview shows who last edited it ("you"
+for your own edits). Other errors show the message, with Retry save unless the
+project has a newer format.
 
 Tabs pick up changes made elsewhere by comparing hashes, loading projects only
 when one differs. Checks run on project switch, opening All projects, page
@@ -102,22 +129,23 @@ once, so a failed save retries the live draft rather than importing it again.
 ## Project publication
 
 With Supabase authentication enabled, the project owner can select **Publish**
-below the project title on Overview to review and publish its complete metadata
-tree. Published projects show **Publish Updates** and a separate **Unpublish**
-action, which opens the unpublish confirmation directly. **Publish Updates** is
-disabled when the current metadata matches the published snapshot, including
-after a reload or reverting an edit. Internal workspace timestamps and selection
-changes do not count as updates. The Projects list shows
-a **Published** badge only for projects confirmed as public; private projects
-have no publication badge. All project,
-experiment and dataset metadata must pass validation. The confirmation explains
-that names, emails, identifiers and access links become publicly downloadable.
+in the Overview's project bar to review and publish its complete metadata tree.
+Once published, the button reads **Publish updates** when the draft differs from
+the published snapshot and a disabled **Published** when it matches, including
+after a reload or reverting an edit; its caret menu holds **Unpublish**, which
+opens the unpublish confirmation directly. Internal workspace timestamps and
+selection changes do not count as updates. The project bar's second line shows
+the publish date. The Projects list shows a globe icon only for projects
+confirmed as public, and a people icon with the member count on projects the
+user owns and has shared. All project,
+experiment and dataset metadata must pass validation. The review dialog lists
+each page with validation errors and a Review link that opens it.
 Publishing first saves the private draft and refuses to publish if that save
 fails or the reviewed content changes.
 
 - **Publish project / Update publication** atomically replaces the public tree.
   Removed experiments and datasets disappear from the publication.
-- **Unpublish** followed by **Confirm unpublish** hides the whole tree from fresh anonymous
+- **Unpublish** from the caret menu, then **Unpublish** in the dialog, hides the whole tree from fresh anonymous
   reads without deleting metadata or the private draft. Existing downloads and
   already-open browser pages cannot be recalled. Unpublishing does not depend
   on private draft saves, so a draft conflict cannot prevent hiding public data.
