@@ -26,6 +26,7 @@ const datasetUiSchema = {
     "description",
     "temporal_coverage",
     "dataset_type",
+    "dataset_type_custom",
     "data_product_type",
     "filenames",
     "platform_info",
@@ -83,9 +84,9 @@ const datasetUiSchema = {
     // Description carries a markdown link, which a tooltip would show literally
     "ui:descriptionModal": true,
   },
-  // Hide dataset_type_custom - should render conditionally later
   dataset_type_custom: {
-    "ui:widget": "hidden",
+    ...halfWidthStyle,
+    "ui:placeholder": "Specify other dataset type",
   },
   data_product_type: {
     ...halfWidthStyle,
@@ -182,6 +183,12 @@ const datasetUiSchema = {
   variables: {
     "ui:field": "VariablesField",
   },
+};
+
+/** The field dataset form while the dataset type is not "other". */
+export const datasetUiSchemaWithoutCustomType = {
+  ...datasetUiSchema,
+  dataset_type_custom: { "ui:widget": "hidden" },
 };
 
 export default datasetUiSchema;
