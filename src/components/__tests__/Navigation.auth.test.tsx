@@ -2,7 +2,6 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { chooseGuest, hasChosenGuest } from "@/auth/guestChoice";
 import { createTestStore, StoreWrapper } from "@/state/testing";
 import Navigation from "../Navigation";
 
@@ -71,7 +70,6 @@ describe("Navigation and accounts", () => {
 
   it("returns to log in after signing out", async () => {
     user = { email: "someone@example.test" };
-    chooseGuest();
     renderNav();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
@@ -81,6 +79,5 @@ describe("Navigation and accounts", () => {
         search: { error: undefined, returnTo: undefined },
       }),
     );
-    expect(hasChosenGuest()).toBe(false);
   });
 });

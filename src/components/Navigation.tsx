@@ -22,7 +22,6 @@ import {
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { authEnabled } from "@/auth/config";
-import { forgetGuest } from "@/auth/guestChoice";
 import { useAuth } from "@/auth/useAuth";
 import DownloadModal from "@/components/DownloadModal";
 import ImportFlow from "@/components/ImportFlow";
@@ -91,7 +90,6 @@ export default function Navigation() {
   const handleSignOut = async () => {
     try {
       await client.signOut();
-      forgetGuest();
       trackEvent("auth_logout");
       await navigate({ to: "/auth/login", search: { error: undefined, returnTo: undefined } });
     } catch (error) {
