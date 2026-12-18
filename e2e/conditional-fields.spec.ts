@@ -153,7 +153,7 @@ test.describe("Conditional Dropdown Fields", () => {
 
   test.describe("Experiment Type", () => {
     test("'Other' shows a custom type field, and removing it hides the field", async ({ page }) => {
-      const customInput = page.getByLabel("Other Experiment Type");
+      const customInput = page.getByLabel("mCDR Experiment Type (Custom)");
       await expect(customInput).not.toBeVisible();
 
       await page.locator("#root_experiment_types").click();

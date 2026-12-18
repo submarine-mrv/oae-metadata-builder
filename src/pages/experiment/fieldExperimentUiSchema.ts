@@ -92,7 +92,6 @@ const fieldExperimentUiSchema = {
   },
   experiment_type_custom: {
     ...halfWidthStyle,
-    "ui:title": "Other Experiment Type",
     "ui:placeholder": "Specify other experiment type",
   },
   description: textAreaWidget,
