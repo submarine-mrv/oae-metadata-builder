@@ -22,7 +22,7 @@ A project opens with its first experiment and first dataset selected. The projec
 
 Zero projects is a legal state: first run, and after the last project is deleted. `activeProjectId` is also `null` while viewing All projects, without deleting any project.
 
-`/` sends a signed-out visitor to `/auth/login` when auth is on, on every visit; signed in, or with auth off, it goes to `/overview`. The login page links "Continue without an account" to `/overview`, where the visitor works as a guest in localStorage. Auth pages show the app header with only the brand and a menu of How-to Guide and About. The guest welcome page says work stays in this browser and links to log in or sign up. Signing out returns to log in.
+`/` sends a signed-out visitor to `/auth/login` when auth is on; signed in, or with auth off, it goes to `/overview`. The login page links "Continue without an account" (or "Continue with your N projects in this browser") to `/overview`, where the visitor works as a guest in localStorage. That choice lasts until the page reloads (`src/auth/guestChoice.ts`): until then `/` sends the guest to `/overview` too. The header logo links to `/`, so someone who never chose to be a guest, such as a new user on the verify-email page, lands on log in. Auth pages show the app header with only the brand and a menu of How-to Guide and About. For guests, the welcome page and the overview show `GuestNotice`: work stays in this browser, with Sign up and Log in buttons. Signing in forgets the guest choice, so signing out from any page returns to log in.
 
 With an empty workspace, `/overview` renders `WelcomePage` (`src/pages/welcome/`). `RequireProject` (`src/workspace/RequireProject.tsx`) wraps `/project`, `/experiment` and `/dataset`, redirecting to `/projects` when projects exist but none is selected, or `/overview` when empty. `/projects` needs no selection but also redirects to `/overview` when empty.
 
@@ -68,7 +68,7 @@ You delete a whole project from its `/projects` card or the overview. For a shar
 
 ## Restore prompt
 
-`RestorePrompt` (`src/components/RestorePrompt.tsx`) runs for guests on the first load of a tab. With saved projects it offers Restore session or Start fresh. Start fresh asks to confirm, then `deleteAllProjectsAtom` empties the workspace, which saves at once, and the welcome screen shows. A `sessionStorage` key marks the tab as asked, so reloads in the same tab don't ask again; a new tab does. A reload that leaves the prompt unanswered asks again.
+`RestorePrompt` (`src/components/RestorePrompt.tsx`) runs for guests on the first load of a tab, once they leave the auth pages; a visitor who logs in instead gets the offer to move these projects into the account. With saved projects it offers Restore session or Start fresh. Start fresh asks to confirm, then `deleteAllProjectsAtom` empties the workspace, which saves at once, and the welcome screen shows. A `sessionStorage` key marks the tab as asked, so reloads in the same tab don't ask again; a new tab does. A reload that leaves the prompt unanswered asks again.
 
 ## Guest persistence
 

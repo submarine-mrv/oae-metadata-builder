@@ -1,3 +1,4 @@
+import { forgetGuest } from "./guestChoice";
 import type { AuthEvent, AuthProfile, AuthSession, AuthStatus, AuthUser } from "./types";
 
 export interface AuthStore {
@@ -49,6 +50,8 @@ export function updateAuthStore(
   event?: AuthEvent,
 ): void {
   const isRecoverySession = isRecoverySessionForState(session, event);
+  // A signed-in visitor is no longer a guest, so signing out returns to log in.
+  if (session) forgetGuest();
 
   authStore.status = session ? "authenticated" : "unauthenticated";
   authStore.session = session;

@@ -1,4 +1,5 @@
 import { authStore, updateAuthStore } from "../authStore";
+import { chooseGuest, hasChosenGuest } from "../guestChoice";
 
 describe("updateAuthStore", () => {
   beforeEach(() => {
@@ -54,5 +55,26 @@ describe("updateAuthStore", () => {
     expect(authStore.session).toBeNull();
     expect(authStore.user).toBeNull();
     expect(authStore.profile).toBeNull();
+  });
+
+  it("forgets the guest choice once someone signs in, so signing out returns to log in", () => {
+    chooseGuest();
+    updateAuthStore(
+      {
+        accessToken: "token-1",
+        refreshToken: "refresh-1",
+        expiresAt: 12345,
+        user: {
+          id: "user-1",
+          email: "test@example.com",
+          emailVerified: true,
+          createdAt: "2026-01-01",
+        },
+      },
+      null,
+      "SIGNED_IN",
+    );
+    updateAuthStore(null, null, "SIGNED_OUT");
+    expect(hasChosenGuest()).toBe(false);
   });
 });

@@ -118,7 +118,7 @@ export default function Navigation() {
           {/* Brand, then the active project as a breadcrumb */}
           <Group gap="sm" wrap="nowrap" pr="lg" style={{ minWidth: 0 }}>
             <Link
-              to="/overview"
+              to="/"
               aria-label="OAE Metadata Builder"
               style={{ textDecoration: "none", flexShrink: 0 }}
             >

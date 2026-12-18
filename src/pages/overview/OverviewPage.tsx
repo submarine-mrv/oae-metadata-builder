@@ -28,6 +28,7 @@ import { useCallback, useState } from "react";
 import { authEnabled, authProvider } from "@/auth/config";
 import { useAuth } from "@/auth/useAuth";
 import AppLayout from "@/components/AppLayout";
+import GuestNotice from "@/components/GuestNotice";
 import DeleteProjectModal from "@/pages/projects/DeleteProjectModal";
 import {
   addDatasetAtom,
@@ -204,6 +205,7 @@ export default function OverviewPage() {
             onShare={() => setSharing(true)}
             onPublishedChange={onPublishedChange}
           />
+          {authEnabled && !user && <GuestNotice />}
 
           <div>
             <Group justify="space-between" mb="md">

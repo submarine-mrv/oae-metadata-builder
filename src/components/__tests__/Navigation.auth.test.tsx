@@ -21,7 +21,11 @@ vi.mock("@tanstack/react-router", () => ({
     return select ? select(location) : location;
   },
   useMatches: ({ select }: { select: (matches: { routeId: string }[]) => unknown }) => select([]),
-  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
+  Link: ({ children, to, ...props }: { children: React.ReactNode; to: string }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
 }));
 
 function renderNav() {
@@ -56,6 +60,12 @@ describe("Navigation and accounts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
     expect(items).toEqual(["How-to Guide", "About"]);
+  });
+
+  it("sends the logo to the landing page, which decides between log in and the overview", () => {
+    pathname = "/auth/verify-email";
+    renderNav();
+    expect(screen.getByRole("link", { name: "OAE Metadata Builder" })).toHaveAttribute("href", "/");
   });
 
   it("returns to log in after signing out", async () => {

@@ -1,11 +1,14 @@
 import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { COMMON_AUTH_ERROR_MESSAGES } from "@/auth/errors";
+import { chooseGuest } from "@/auth/guestChoice";
 import { safeReturnTo } from "@/auth/redirects";
 import type { AuthErrorCode } from "@/auth/types";
 import { useAuth } from "@/auth/useAuth";
 import { setPendingVerificationEmail } from "@/auth/verification";
+import { projectCountAtom } from "@/state/atoms";
 import { trackEvent } from "@/utils/analytics";
 import AuthShell, { APP_TAGLINE } from "./AuthShell";
 
@@ -24,6 +27,7 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<AuthErrorCode | null>(null);
   const [pending, setPending] = useState(false);
+  const savedProjects = useAtomValue(projectCountAtom);
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,10 +64,13 @@ export default function LoginForm() {
           href="/overview"
           onClick={(event) => {
             event.preventDefault();
+            chooseGuest();
             void navigate({ to: "/overview" });
           }}
         >
-          Continue without an account →
+          {savedProjects > 0
+            ? `Continue with your ${savedProjects} project${savedProjects === 1 ? "" : "s"} in this browser →`
+            : "Continue without an account →"}
         </Anchor>
       }
     >

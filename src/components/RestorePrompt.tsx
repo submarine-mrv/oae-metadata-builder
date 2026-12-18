@@ -1,4 +1,5 @@
 import { Button, Group, Modal, Stack, Text } from "@mantine/core";
+import { useRouterState } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 import { router } from "@/router";
@@ -35,13 +36,17 @@ export default function RestorePrompt() {
   const deleteAllProjects = useSetAtom(deleteAllProjectsAtom);
   const [opened, setOpened] = useState(() => projects.length > 0 && !alreadyPrompted());
   const [confirming, setConfirming] = useState(false);
+  // Renders outside the router's provider, so it names the router.
+  const path = useRouterState({ router, select: (s) => s.resolvedLocation?.pathname });
 
   // A tab that opened with nothing saved has nothing to restore later either.
   useEffect(() => {
     if (!opened) markPrompted();
   }, [opened]);
 
-  if (!opened) return null;
+  // On log in and sign up the visitor hasn't chosen to stay a guest yet; signing in offers to move
+  // these projects into the account instead.
+  if (!opened || !path || path.startsWith("/auth")) return null;
 
   const close = () => {
     markPrompted();

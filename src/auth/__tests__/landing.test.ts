@@ -18,6 +18,12 @@ describe("landingPath", () => {
     );
   });
 
+  it("sends a visitor who chose to continue without an account to the overview", () => {
+    expect(landingPath({ status: "unauthenticated", isAuthenticated: false }, true, true)).toBe(
+      "/overview",
+    );
+  });
+
   it("waits while the session is still loading", () => {
     expect(landingPath({ status: "loading", isAuthenticated: false }, true)).toBeNull();
   });
