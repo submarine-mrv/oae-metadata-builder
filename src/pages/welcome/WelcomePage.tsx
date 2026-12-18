@@ -1,9 +1,10 @@
-import { Alert, Anchor, Button, Container, Group, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Button, Container, Group, Stack, Text, Title } from "@mantine/core";
 import { IconFileImport, IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import { authEnabled } from "@/auth/config";
 import AppLayout from "@/components/AppLayout";
+import GuestNotice from "@/components/GuestNotice";
 import ImportFlow from "@/components/ImportFlow";
 import { useImportFlow } from "@/hooks/useImportFlow";
 import { createProjectAtom } from "@/state/actions";
@@ -18,6 +19,7 @@ export default function WelcomePage() {
   const importFlow = useImportFlow();
   const transition = useProjectTransition();
   const cloud = useAtomValue(projectSyncActionsAtom) !== null;
+  const guest = authEnabled && !cloud;
 
   const handleCreate = () => {
     transition(() => {
@@ -31,6 +33,7 @@ export default function WelcomePage() {
       <Container size="sm" py="xl">
         <Stack gap="lg" py="xl">
           <Title order={1}>Welcome to the OAE Metadata Builder</Title>
+          {guest && <GuestNotice />}
           <Text>
             The metadata builder produces metadata for Ocean Alkalinity Enhancement (OAE) projects,
             experiments, and datasets in compliance with the{" "}
@@ -74,19 +77,7 @@ export default function WelcomePage() {
             </Anchor>
             .
           </Text>
-          {authEnabled && !cloud ? (
-            <Alert color="abyssal" variant="light">
-              Without an account, your projects are saved in this browser only.{" "}
-              <Anchor underline="always" inherit component={Link} to="/auth/login">
-                Log in
-              </Anchor>{" "}
-              or{" "}
-              <Anchor underline="always" inherit component={Link} to="/auth/sign-up">
-                sign up
-              </Anchor>{" "}
-              to save them to the cloud and share them with your team.
-            </Alert>
-          ) : (
+          {!guest && (
             <Text size="sm" c="dimmed">
               {cloud
                 ? "Your projects are saved to your account."

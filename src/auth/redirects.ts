@@ -33,8 +33,9 @@ export function safeReturnTo(value: string | null | undefined): string | null {
 export function landingPath(
   auth: { status: AuthStatus; isAuthenticated: boolean },
   enabled: boolean,
+  choseGuest = false,
 ): "/overview" | "/auth/login" | null {
-  if (!enabled || auth.isAuthenticated) return "/overview";
+  if (!enabled || auth.isAuthenticated || choseGuest) return "/overview";
   if (auth.status === "loading") return null;
   return "/auth/login";
 }

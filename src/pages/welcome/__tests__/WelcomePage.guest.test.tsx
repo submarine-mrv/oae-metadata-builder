@@ -34,6 +34,6 @@ describe("WelcomePage for a guest", () => {
     );
     expect(screen.getByText(/saved in this browser only/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/auth/login");
-    expect(screen.getByRole("link", { name: "sign up" })).toHaveAttribute("href", "/auth/sign-up");
+    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/auth/sign-up");
   });
 });

@@ -1,15 +1,38 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useAtomValue } from "jotai";
+import { useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectCountAtom } from "@/state/atoms";
 import { createTestStore, StoreWrapper } from "@/state/testing";
 import { emptyProjectState, newProjectRecord, type Workspace } from "@/workspace/types";
 import RestorePrompt, { RESTORE_PROMPTED_KEY } from "../RestorePrompt";
 
-const navigate = vi.hoisted(() => vi.fn());
+const { navigate, route } = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  route: { pathname: "/overview", listeners: new Set<() => void>() },
+}));
 vi.mock("@/router", () => ({ router: { navigate } }));
+vi.mock("@tanstack/react-router", () => ({
+  useRouterState: ({
+    select,
+  }: {
+    select: (s: { resolvedLocation: { pathname: string } }) => unknown;
+  }) =>
+    useSyncExternalStore(
+      (listener) => {
+        route.listeners.add(listener);
+        return () => route.listeners.delete(listener);
+      },
+      () => select({ resolvedLocation: { pathname: route.pathname } }),
+    ),
+}));
+
+function goTo(pathname: string) {
+  route.pathname = pathname;
+  for (const listener of route.listeners) listener();
+}
 
 function Probe() {
   return <output>{useAtomValue(projectCountAtom)}</output>;
@@ -38,6 +61,17 @@ describe("RestorePrompt", () => {
   beforeEach(() => {
     saved = undefined;
     sessionStorage.clear();
+    route.pathname = "/overview";
+  });
+
+  it("waits until the visitor leaves the log in and sign up pages", async () => {
+    seed(1);
+    route.pathname = "/auth/login";
+    renderPrompt();
+    expect(screen.queryByText("Welcome back")).not.toBeInTheDocument();
+
+    act(() => goTo("/overview"));
+    expect(await screen.findByText("Welcome back")).toBeInTheDocument();
   });
 
   it("stays hidden with nothing saved, and marks the tab as asked", () => {
