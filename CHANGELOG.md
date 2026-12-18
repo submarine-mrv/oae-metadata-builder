@@ -30,6 +30,13 @@ you use it; minor versions add features or adopt a new schema version; patches f
   `protocol_version` (the OAE Data Management Protocol, `1.0.0`), `schema_version` (`0.8.0`, or
   `0.8.0+dev.3c014f73` from an unreleased schema commit) and `metadata_builder_version` (`1.2.0`, or
   `1.1.0+dev.ac24e9af` from a development build).
+- Sea names and platform types are saved as short names (`north_atlantic_ocean`, `research_vessel`)
+  instead of NERC vocabulary links. The dropdowns look the same. Saved projects and imported files
+  that hold the links are converted when they load.
+- Analyzing instrument type drops "YSI", which named a manufacturer, and adds "Optical Backscatter
+  Sensor".
+- Dataset type drops "Underway". "Flow Thru" now covers continuous measurements on a moving vessel
+  or at a fixed site, and saved datasets marked "Underway" become "Flow Thru" when they load.
 - Project sharing is tied to each person's account rather than their email address, so it
   follows an email change.
 - Uses schema 0.8.0. It carries the ID rule and the version fields above, publishes a single JSON

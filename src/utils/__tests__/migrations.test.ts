@@ -4,9 +4,12 @@ import {
   migrateExperiment,
   migrateIds,
   migratePHCalibrationStandard,
+  migratePlatformTypeUri,
   migrateProject,
   migratePublicComments,
   migrateResearchProject,
+  migrateSeaNameUris,
+  migrateUnderwayDatasetType,
 } from "../migrations";
 
 describe("migratePublicComments", () => {
@@ -203,5 +206,83 @@ describe("migrateIds", () => {
   it("returns the same object when every ID is valid or empty", () => {
     const data = { project_id: "", experiment_id: "planetary_tc26-1" };
     expect(migrateIds(data)).toBe(data);
+  });
+});
+
+describe("migrateSeaNameUris", () => {
+  it("replaces NERC C16 URIs with their keys", () => {
+    const result = migrateSeaNameUris({
+      sea_names: [
+        "http://vocab.nerc.ac.uk/collection/C16/current/23/",
+        "http://vocab.nerc.ac.uk/collection/C16/current/28Bg/",
+      ],
+    });
+    expect(result.sea_names).toEqual(["north_atlantic_ocean", "adriatic_sea_mediterranean_sea"]);
+  });
+
+  it("accepts https and a missing trailing slash", () => {
+    const result = migrateSeaNameUris({
+      sea_names: ["https://vocab.nerc.ac.uk/collection/C16/current/23"],
+    });
+    expect(result.sea_names).toEqual(["north_atlantic_ocean"]);
+  });
+
+  it("keeps keys and values it does not know", () => {
+    const data = { sea_names: ["north_atlantic_ocean", "http://example.org/unknown/"] };
+    expect(migrateSeaNameUris(data)).toBe(data);
+  });
+
+  it("runs as part of migrateProject", () => {
+    const result = migrateProject({
+      sea_names: ["http://vocab.nerc.ac.uk/collection/C16/current/23/"],
+    });
+    expect(result.sea_names).toEqual(["north_atlantic_ocean"]);
+  });
+});
+
+describe("migratePlatformTypeUri", () => {
+  it("replaces a NERC L06 URI with its key", () => {
+    const result = migratePlatformTypeUri({
+      platform_info: {
+        name: "R/V Test",
+        platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/31/",
+      },
+    });
+    expect(result.platform_info).toEqual({ name: "R/V Test", platform_type: "research_vessel" });
+  });
+
+  it("leaves a key alone", () => {
+    const data = { platform_info: { platform_type: "research_vessel" } };
+    expect(migratePlatformTypeUri(data)).toBe(data);
+  });
+
+  it("leaves a dataset without platform info alone", () => {
+    const data = { name: "Dataset" };
+    expect(migratePlatformTypeUri(data)).toBe(data);
+  });
+
+  it("runs as part of migrateDataset", () => {
+    const result = migrateDataset({
+      platform_info: { platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/31/" },
+    });
+    expect(result.platform_info.platform_type).toBe("research_vessel");
+  });
+});
+
+describe("migrateUnderwayDatasetType", () => {
+  it("turns underway into flow_thru", () => {
+    expect(migrateUnderwayDatasetType({ name: "D", dataset_type: "underway" })).toEqual({
+      name: "D",
+      dataset_type: "flow_thru",
+    });
+  });
+
+  it("leaves other dataset types alone", () => {
+    const data = { dataset_type: "bottle" };
+    expect(migrateUnderwayDatasetType(data)).toBe(data);
+  });
+
+  it("runs as part of migrateDataset", () => {
+    expect(migrateDataset({ dataset_type: "underway" }).dataset_type).toBe("flow_thru");
   });
 });

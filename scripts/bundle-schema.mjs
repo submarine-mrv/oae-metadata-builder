@@ -5,10 +5,8 @@ import { readFile, writeFile } from "node:fs/promises";
 const INPUT = "./schemas/schema.json"; // LinkML output
 const OUTPUT = "./src/schema/schema.bundled.json";
 
-// NVS vocabulary files (fetched via `make nvs-vocabs`)
-const NVS_DIR = "./schemas/nvs";
-const SEA_NAMES_FILE = `${NVS_DIR}/sea_names.json`;
-const PLATFORM_TYPES_FILE = `${NVS_DIR}/platform_types.json`;
+// Display names of enum values, {EnumName: {key: title}}, copied from the protocol by `make schema`.
+const ENUM_NAMES_FILE = "./schemas/enum_names.json";
 
 // Short schema commit hash, passed by `make schema` when the schema repository isn't on a release tag.
 const schemaDevHash = process.argv[3];
@@ -22,18 +20,8 @@ const base = await $RefParser.bundle(INPUT, {
   dereference: { circular: "ignore" }
 });
 
-// Load NVS vocabulary labels
-const seaNameLabels = JSON.parse(await readFile(SEA_NAMES_FILE, "utf-8"));
-const platformTypeLabels = JSON.parse(
-  await readFile(PLATFORM_TYPES_FILE, "utf-8")
-);
+const enumNames = JSON.parse(await readFile(ENUM_NAMES_FILE, "utf-8"));
 
-/**
- * Converts NVS labels array to oneOf format for JSON Schema
- * @param {Array} labels - Array of { uri, prefLabel } from NVS
- * @param {Array} [allowedUris] - Optional list of URIs to filter by (from schema enum)
- * @returns {Array} oneOf array with { const, title }
- */
 // Capitalize first letter of each word in NVS labels, leaving rest untouched.
 // Splits on spaces and "/" (e.g., "beach/intertidal zone" → "Beach/Intertidal Zone").
 // Hyphenated compounds are left as-is (e.g., "Ice-tethered" stays "Ice-tethered").
@@ -42,29 +30,11 @@ function capitalizeLabel(label) {
   return label.replace(/(?:^|[ /])\S/g, (ch) => ch.toUpperCase());
 }
 
-function labelsToOneOf(labels, allowedUris = null) {
-  // Build lookup map from labels
-  const labelMap = new Map(
-    labels
-      .filter((x) => x && x.uri && x.prefLabel)
-      .map(({ uri, prefLabel }) => [uri, capitalizeLabel(prefLabel)])
-  );
-
-  // If allowedUris provided, use those and look up labels
-  // Otherwise use all labels
-  const entries = allowedUris
-    ? allowedUris.map((uri) => ({
-        const: uri,
-        title: labelMap.get(uri) || uri.split("/").pop() // fallback to last URI segment
-      }))
-    : Array.from(labelMap.entries()).map(([uri, label]) => ({
-        const: uri,
-        title: label
-      }));
-
-  // Dedupe by URI and sort by label
-  return entries
-    .filter((x, i, arr) => arr.findIndex((y) => y.const === x.const) === i)
+// { const, title } per value, sorted by title. `names` is { key: title }; `allowedKeys` is the schema's own enum.
+function labelsToOneOf(names, allowedKeys = null) {
+  const keys = allowedKeys ?? Object.keys(names);
+  return keys
+    .map((key) => ({ const: key, title: names[key] ? capitalizeLabel(names[key]) : key }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
@@ -77,7 +47,7 @@ function labelsToOneOf(labels, allowedUris = null) {
  * @param {Object} schema - The full schema
  * @param {Object} config - Decoration config
  * @param {string} config.name - Human-readable name for logging
- * @param {Array} config.labels - NVS labels array
+ * @param {Object} config.labels - `{ key: title }` for the enum
  * @param {string} config.defName - Name of the $def to modify (e.g., "PlatformType")
  * @param {string} [config.fieldPath] - Dot-separated path to field within $def (e.g., "properties.sea_names")
  * @param {"enum"|"array"} config.type - How to apply the decoration
@@ -101,9 +71,8 @@ function decorateWithNvsLabels(schema, config) {
     return schema;
   }
 
-  // Get allowed URIs from existing enum if present
-  const allowedUris = target.enum || target.items?.enum || null;
-  const oneOf = labelsToOneOf(labels, allowedUris);
+  const allowedKeys = target.enum || target.items?.enum || null;
+  const oneOf = labelsToOneOf(labels, allowedKeys);
 
   if (oneOf.length === 0) {
     console.error(`❌ No valid labels found for ${name}`);
@@ -439,14 +408,14 @@ function discriminateUnions(schema, configs) {
 const nvsDecorations = [
   {
     name: "Sea Names",
-    labels: seaNameLabels,
+    labels: enumNames.SeaNames,
     defName: "Project",
     fieldPath: "properties.sea_names",
     type: "array"
   },
   {
     name: "Platform Types",
-    labels: platformTypeLabels,
+    labels: enumNames.PlatformType,
     defName: "PlatformType",
     type: "enum"
   }

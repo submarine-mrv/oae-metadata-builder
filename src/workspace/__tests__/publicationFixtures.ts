@@ -54,7 +54,7 @@ export function publicationProject() {
             dataset_type: "cast",
             data_product_type: "originally_collected_dataset",
             platform_info: {
-              platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+              platform_type: "aeroplane",
             },
             filenames: ["observations.csv"],
             data_submitter: person,

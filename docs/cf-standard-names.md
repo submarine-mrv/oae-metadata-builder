@@ -38,7 +38,7 @@ make cf-vocab-refresh   # re-fetch both sources first
 ```
 
 Raw fetches land in `schemas/cf/` and are gitignored — 5.3 MB is not worth versioning. This differs
-from `schemas/nvs/*.json`, which are committed because they are ~12 KB.
+from `schemas/enum_names.json`, which is committed because it is ~10 KB.
 
 `scripts/build-cf-standard-names.mjs` writes two files under `src/data/cf/`, both **committed**:
 CI runs `npm run build` and never `make`, the same contract as `src/schema/schema.bundled.json`.

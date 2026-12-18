@@ -254,7 +254,7 @@ describe("Schema Views", () => {
       // Schema now allows null values, so type is ['array', 'null']
       expect(seaNames.type).toEqual(["array", "null"]);
 
-      // Should have decorated enum values from sea_names_labeled.json
+      // Options are labelled from enum_names.json
       const items = seaNames.items as RJSFSchema;
       expect(items).toBeDefined();
       expect(items.oneOf).toBeDefined();
@@ -264,12 +264,10 @@ describe("Schema Views", () => {
       expect(Array.isArray(options)).toBe(true);
       expect(options.length).toBeGreaterThan(0);
 
-      // Each option should have const (URI) and title (label)
-      if (options.length > 0) {
-        expect(options[0]).toHaveProperty("const");
-        expect(options[0]).toHaveProperty("title");
-        expect((options[0] as RJSFSchema).const).toContain("vocab.nerc.ac.uk");
-      }
+      expect(options).toContainEqual({
+        const: "north_atlantic_ocean",
+        title: "North Atlantic Ocean",
+      });
     });
   });
 });

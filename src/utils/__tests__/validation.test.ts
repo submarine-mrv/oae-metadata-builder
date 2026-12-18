@@ -10,7 +10,7 @@ describe("Validation", () => {
         name: "Test OAE Project Name",
         description: "A comprehensive test project for OAE research",
         mcdr_pathway: "ocean_alkalinity_enhancement",
-        sea_names: ["http://vocab.nerc.ac.uk/collection/C16/current/26/"],
+        sea_names: ["gulf_of_mexico"],
         spatial_coverage: {
           geo: {
             box: "-124.0 47.0 -122.0 48.0",
@@ -194,7 +194,7 @@ describe("Validation", () => {
         dataset_type: "cast",
         data_product_type: "raw_sensor_data",
         platform_info: {
-          platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+          platform_type: "aeroplane",
         },
         data_submitter: {
           name: "Test User",
@@ -224,7 +224,7 @@ describe("Validation", () => {
         dataset_type: "cast",
         data_product_type: "raw_sensor_data",
         platform_info: {
-          platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+          platform_type: "aeroplane",
         },
         data_submitter: {
           name: "Test User",
@@ -266,7 +266,7 @@ describe("Validation", () => {
         dataset_type: "cast",
         data_product_type: "raw_sensor_data",
         platform_info: {
-          platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+          platform_type: "aeroplane",
         },
         data_submitter: {
           name: "Test User",
@@ -297,7 +297,7 @@ describe("Validation", () => {
         dataset_type: "cast",
         data_product_type: "raw_sensor_data",
         platform_info: {
-          platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+          platform_type: "aeroplane",
         },
         data_submitter: {
           name: "Test User",
@@ -328,7 +328,7 @@ describe("Validation", () => {
         dataset_type: "cast",
         data_product_type: "raw_sensor_data",
         platform_info: {
-          platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+          platform_type: "aeroplane",
         },
         data_submitter: {
           name: "Test User",
@@ -353,7 +353,7 @@ describe("Validation", () => {
       const invalidData = {
         project_id: "", // Empty - may be required
         platform_info: {
-          platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/",
+          platform_type: "aeroplane",
         },
         name: "Testing validation errors",
         description: "asdf",
@@ -409,7 +409,7 @@ describe("Validation", () => {
       temporal_coverage: "2024-01-01/2024-12-31",
       dataset_type: "cast",
       data_product_type: "raw_sensor_data",
-      platform_info: { platform_type: "http://vocab.nerc.ac.uk/collection/L06/current/62/" },
+      platform_info: { platform_type: "aeroplane" },
       data_submitter: {
         name: "Test User",
         email: "test@example.com",
