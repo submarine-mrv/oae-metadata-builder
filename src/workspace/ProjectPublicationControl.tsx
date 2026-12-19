@@ -9,7 +9,7 @@ import { buildMetadataDocument } from "@/utils/exportImport";
 import { equalData } from "./merge";
 import PublishSplitButton, { type PublishButtonState } from "./PublishSplitButton";
 import { publicationBlockers } from "./publicationBlockers";
-import { buildProjectPublicationPayload } from "./publicationPayload";
+import { validateProjectForPublication } from "./publicationValidation";
 import type {
   createPublicationClient,
   ProjectPublicationStatus,
@@ -78,23 +78,30 @@ function PublicationControl({
   const [busy, setBusy] = useState(false);
   const mounted = useRef(false);
   const request = useRef(0);
-  /**
-   * Compare the complete exported draft with the published snapshot, version
-   * fields included, so a new schema or builder version alone enables "Publish
-   * Updates".
-   * TODO: Revisit version handling:
-   * https://github.com/submarine-mrv/oae-data-commons/issues/231
-   */
-  const matchesPublication = (record: ProjectRecord) =>
-    status?.published &&
-    equalData(
-      buildMetadataDocument(
-        record.state.projectData,
-        record.state.experiments,
-        record.state.datasets,
-      ),
-      status.document,
+  const matchesPublication = (record: ProjectRecord) => {
+    if (!status?.published) return false;
+    const current = buildMetadataDocument(
+      record.state.projectData,
+      record.state.experiments,
+      record.state.datasets,
     );
+    return equalData(
+      {
+        schema_version: current.schema_version,
+        protocol_version: current.protocol_version,
+        project: current.project,
+        experiments: current.experiments,
+        datasets: current.datasets,
+      },
+      {
+        schema_version: status.document.schema_version,
+        protocol_version: status.document.protocol_version,
+        project: status.document.project,
+        experiments: status.document.experiments,
+        datasets: status.document.datasets,
+      },
+    );
+  };
   const unchanged = project !== null && matchesPublication(project);
   const reviewUnchanged = review !== null && matchesPublication(review);
 
@@ -160,7 +167,7 @@ function PublicationControl({
   let validationError: string | null = null;
   if (review && mode === "publish") {
     try {
-      buildProjectPublicationPayload(review);
+      validateProjectForPublication(review);
     } catch (error) {
       validationError = error instanceof Error ? error.message : "Project validation failed.";
     }
@@ -185,7 +192,10 @@ function PublicationControl({
         ) {
           throw new Error("The project changed. Close this dialog and review the latest version.");
         }
-        const next = await client.publish(sourceProjectId, buildProjectPublicationPayload(review));
+        // The server publishes its saved copy; the hash proves that is the copy reviewed here.
+        const hash = sync.acknowledgedHash(sourceProjectId);
+        if (!hash) throw new Error("The project hasn't finished saving. Retry in a moment.");
+        const next = await client.publish(sourceProjectId, hash);
         if (!mounted.current) return;
         setStatus(next);
       } else {

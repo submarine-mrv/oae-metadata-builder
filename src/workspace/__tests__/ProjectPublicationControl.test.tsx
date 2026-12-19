@@ -45,6 +45,7 @@ function setup(
   project = publicationProject(),
   flush = vi.fn().mockResolvedValue(undefined),
   role: ProjectRole | null = "owner",
+  acknowledgedHash = vi.fn((): string | null => "saved-hash"),
 ) {
   const store = createTestStore({ version: 1, activeProjectId: project.id, projects: [project] });
   if (role !== null) {
@@ -59,6 +60,7 @@ function setup(
   }
   store.set(projectSyncActionsAtom, {
     flush,
+    acknowledgedHash,
     refresh: vi.fn(),
     previewProjectConflict: vi.fn(),
     resolveProjectConflict: vi.fn(),
@@ -78,7 +80,7 @@ function setup(
       </Provider>
     </MantineProvider>,
   );
-  return { store, flush, onPublishedChange, onStatusChange, ...view };
+  return { store, flush, acknowledgedHash, onPublishedChange, onStatusChange, ...view };
 }
 
 /** Published with no changes: one button, its menu holds Unpublish. */
@@ -100,15 +102,23 @@ async function openReview() {
 }
 
 function publishedStatus(project = publicationProject()) {
+  const {
+    project: projectDocument,
+    experiments,
+    datasets,
+    schema_version,
+    protocol_version,
+  } = buildMetadataDocument(
+    project.state.projectData,
+    project.state.experiments,
+    project.state.datasets,
+  );
   return {
     projectId: "PUBLICATION-TEST",
     published: true,
     updatedAt: "2026-10-28T00:00:00Z",
-    document: buildMetadataDocument(
-      project.state.projectData,
-      project.state.experiments,
-      project.state.datasets,
-    ),
+    versionNo: 1,
+    document: { project: projectDocument, experiments, datasets, schema_version, protocol_version },
   };
 }
 
@@ -145,7 +155,7 @@ describe("explicit project publication", () => {
   });
 
   it("requires review and saves the private draft before an explicit publish", async () => {
-    const { flush, onPublishedChange } = setup();
+    const { flush, acknowledgedHash, onPublishedChange } = setup();
     expect(screen.getByRole("button", { name: "Publish" })).toHaveAttribute(
       "title",
       "Publish this project",
@@ -158,15 +168,13 @@ describe("explicit project publication", () => {
     expect(mocks.publish).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Publish project" }));
     await waitFor(() =>
-      expect(mocks.publish).toHaveBeenCalledWith(
-        "publication-draft",
-        expect.objectContaining({ experiments: expect.any(Array), datasets: expect.any(Array) }),
-      ),
+      expect(mocks.publish).toHaveBeenCalledWith("publication-draft", "saved-hash"),
     );
     expect(flush).toHaveBeenCalledOnce();
     expect(flush.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.publish.mock.invocationCallOrder[0],
+      acknowledgedHash.mock.invocationCallOrder[0],
     );
+    expect(acknowledgedHash).toHaveBeenCalledWith("publication-draft");
     await waitFor(() =>
       expect(mocks.notify).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -294,6 +302,19 @@ describe("explicit project publication", () => {
     expect(screen.queryByRole("button", { name: "More publish actions" })).not.toBeInTheDocument();
   });
 
+  it("does not publish until the cloud has acknowledged the reviewed draft", async () => {
+    setup(
+      publicationProject(),
+      undefined,
+      "owner",
+      vi.fn(() => null),
+    );
+    await openReview();
+    fireEvent.click(screen.getByRole("button", { name: "Publish project" }));
+    await screen.findByText("The project hasn't finished saving. Retry in a moment.");
+    expect(mocks.publish).not.toHaveBeenCalled();
+  });
+
   it("rejects changes introduced while the reviewed draft is being saved", async () => {
     let acknowledge!: () => void;
     const { store } = setup(
@@ -406,6 +427,17 @@ describe("explicit project publication", () => {
     mocks.status.mockResolvedValue(status);
     const { onStatusChange } = setup();
     await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(status));
+  });
+
+  it("offers a publication update when only the protocol version changed", async () => {
+    const status = publishedStatus();
+    mocks.status.mockResolvedValue({
+      ...status,
+      document: { ...status.document, protocol_version: "0.9.0" },
+    });
+    setup();
+
+    expect(await screen.findByRole("button", { name: "Publish updates" })).toBeEnabled();
   });
 
   it("describes an update as replacing the published version", async () => {

@@ -183,6 +183,7 @@ describe("normalizeVariableFields", () => {
     const v = {
       _schemaKey: "DiscretePHVariable",
       _variableType: "pH",
+      _uuid: "8b7b43a8-5b26-49a0-b20d-1bd740c08a7b",
       schema_class: "DiscretePHVariable",
       variable_type: "pH",
       genesis: "measured",
@@ -192,6 +193,7 @@ describe("normalizeVariableFields", () => {
     const result = normalizeVariableFields(v);
     expect(result._schemaKey).toBeUndefined();
     expect(result._variableType).toBeUndefined();
+    expect(result._uuid).toBe("8b7b43a8-5b26-49a0-b20d-1bd740c08a7b");
     expect(result.schema_class).toBe("DiscretePHVariable");
     expect(result.variable_type).toBe("pH");
   });
