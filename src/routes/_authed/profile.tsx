@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authed/profile")({
 
 const ORCID_PATTERN = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/;
 
-function ProfilePage({ error }: { error?: string }) {
+export function ProfilePage({ error }: { error?: string }) {
   const { client, profile, user, setProfile } = useAuth();
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState(profile?.displayName ?? "");
@@ -397,7 +397,10 @@ function ProfilePage({ error }: { error?: string }) {
         title="Delete account"
       >
         <Stack>
-          <Alert color="red">This permanently deletes your account and cannot be undone.</Alert>
+          <Alert color="red">
+            This permanently deletes your account and cannot be undone. Any projects you published,
+            including their public datasets, will also be deleted.
+          </Alert>
           <Text size="sm">
             Type <strong>{user?.email}</strong> to confirm.
           </Text>

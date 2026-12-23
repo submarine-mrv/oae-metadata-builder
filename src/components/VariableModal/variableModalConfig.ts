@@ -58,6 +58,7 @@ import {
 import Ajv2019 from "ajv/dist/2019";
 import type { ComponentType } from "react";
 import { getNestedValue, type JSONSchema } from "@/components/schemaUtils";
+import { VARIABLE_UUID } from "@/utils/variableUuid";
 
 // Icon type from tabler icons
 type IconProps = { size?: number | string; stroke?: number };
@@ -1451,10 +1452,12 @@ export function normalizeVariableFields(
     return variable;
   }
 
-  // Strip any _-prefixed UI-only fields (legacy _schemaKey, _variableType, etc.)
+  // Keep the draft identity used to merge variables; strip other legacy UI-only fields.
   const hasUnderscoreKeys = Object.keys(variable).some((k) => k.startsWith("_"));
   if (hasUnderscoreKeys) {
-    variable = Object.fromEntries(Object.entries(variable).filter(([k]) => !k.startsWith("_")));
+    variable = Object.fromEntries(
+      Object.entries(variable).filter(([key]) => !key.startsWith("_") || key === VARIABLE_UUID),
+    );
   }
 
   let schemaClass = variable.schema_class as string | undefined;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stableUuid } from "@/utils/stableUuid";
 import {
   BACKUP_KEY_PREFIX,
   LEGACY_SESSION_KEY,
@@ -74,6 +75,10 @@ describe("localStorageWorkspaceStore", () => {
     localStorage.setItem(LEGACY_SESSION_KEY, LEGACY_SESSION);
     const [source] = readLocalProjectSources();
     expect(readLocalProjectSources()[0].project).toEqual(source.project);
+    expect(source.project.id).toBe(stableUuid("local-session-1234"));
+    expect(source.project.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
     expect(localStorage.getItem(LEGACY_SESSION_KEY)).toBe(LEGACY_SESSION);
     expect(localStorage.getItem(WORKSPACE_KEY)).toBeNull();
     localStorage.setItem(LEGACY_SESSION_KEY, `${LEGACY_SESSION} `);

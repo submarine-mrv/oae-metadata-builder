@@ -1,4 +1,5 @@
 import { migrateDataset, migrateExperiment, migrateProject } from "@/utils/migrations";
+import { stableUuid } from "@/utils/stableUuid";
 import { newProjectRecord, type ProjectRecord, type ProjectState, type Workspace } from "./types";
 import { mostRecent } from "./workspace";
 
@@ -232,7 +233,10 @@ export function readLocalProjectSources(): LocalProjectSource[] {
   return [
     {
       // Stable across retries without writing a new envelope before consent.
-      project: migrateProjectRecord({ ...legacy, id: `local-session-${legacy.createdAt}` }),
+      project: migrateProjectRecord({
+        ...legacy,
+        id: stableUuid(`local-session-${legacy.createdAt}`),
+      }),
       remove() {
         const current = localStorage.getItem(LEGACY_SESSION_KEY);
         if (current === null) return;
