@@ -63,6 +63,9 @@ const modelUiSchema = {
     "*",
   ],
 
+  // "model" can't be combined with "other".
+  experiment_type_custom: { "ui:widget": "hidden" },
+
   public_comments: {
     "ui:options": {
       addable: true,

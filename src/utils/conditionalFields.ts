@@ -154,6 +154,12 @@ export const EXPERIMENT_CONDITIONAL_FIELDS: ConditionalFieldPair[] = [
     triggerValue: "other",
     customField: "tracer_form_custom",
   },
+  {
+    triggerField: "experiment_types",
+    triggerValue: "other",
+    customField: "experiment_type_custom",
+    matchMode: "array-contains",
+  },
 ];
 
 // Conditional field pairs nested inside array fields (model experiments)
@@ -172,6 +178,11 @@ export const DATASET_CONDITIONAL_FIELDS: ConditionalFieldPair[] = [
     triggerField: "data_accessibility",
     triggerValue: "scheduled_access",
     customField: "data_access_date",
+  },
+  {
+    triggerField: "dataset_type",
+    triggerValue: "other",
+    customField: "dataset_type_custom",
   },
 ];
 
